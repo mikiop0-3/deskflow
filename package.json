@@ -1,0 +1,22 @@
+{
+  "name": "deskflow",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/backend", "apps/frontend"],
+  "engines": { "node": "^22.12.0 || >=24.0.0", "npm": ">=10" },
+  "overrides": {
+    "@prisma/config": { "effect": "3.22.1" }
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspace @deskflow/backend",
+    "prisma:generate": "npm run prisma:generate --workspace @deskflow/backend",
+    "prisma:validate": "npm run prisma:validate --workspace @deskflow/backend",
+    "up": "docker compose up --build --detach --wait",
+    "down": "docker compose down",
+    "logs": "docker compose logs --follow --tail=100",
+    "ps": "docker compose ps",
+    "docker:validate": "docker compose --env-file .env.example config --quiet"
+  }
+}

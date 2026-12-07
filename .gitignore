@@ -1,0 +1,16 @@
+node_modules/
+apps/backend/src/generated/
+dist/
+dist-test/
+.next/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+!.env.*.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

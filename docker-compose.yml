@@ -1,0 +1,141 @@
+name: ${COMPOSE_PROJECT_NAME:-deskflow}
+
+x-backend-image: &backend-image
+  image: deskflow-backend:${DESKFLOW_VERSION:-0.1.0}
+  build:
+    context: .
+    dockerfile: apps/backend/Dockerfile
+    target: runtime
+
+services:
+  frontend:
+    image: deskflow-frontend:${DESKFLOW_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: runtime
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_INTERNAL_URL: http://backend:4000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    networks: [deskflow, edge]
+
+  backend:
+    <<: *backend-image
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    networks: [deskflow, edge]
+
+  worker:
+    <<: *backend-image
+    init: true
+    command: ["node", "apps/backend/dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      WORKER_HEALTH_PORT: "4001"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    stop_grace_period: 30s
+    networks: [deskflow]
+
+  postgres:
+    image: postgres:17-bookworm
+    user: postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 10
+    networks: [deskflow]
+
+  redis:
+    image: redis:7.4-bookworm
+    user: redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [deskflow]
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    user: "1000:1000"
+    environment:
+      MP_DATABASE: /tmp/mailpit.db
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [deskflow, edge]
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  # Only published services join this bridge so host port mappings are usable.
+  edge:
+    driver: bridge
+  deskflow:
+    driver: bridge
+    internal: true

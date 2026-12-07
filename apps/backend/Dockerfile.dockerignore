@@ -1,0 +1,16 @@
+**/node_modules
+apps/backend/src/generated
+**/.git
+**/.env
+**/.env.*
+**/dist
+**/dist-test
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/.idea
+**/.vscode
+docs
+apps/frontend/**
+!apps/frontend/package.json
