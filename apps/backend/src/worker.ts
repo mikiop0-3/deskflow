@@ -1,22 +1,18 @@
 import { createServer } from 'node:http';
-import { UnrecoverableError, Worker } from 'bullmq';
 import Redis from 'ioredis';
 import { readPort } from './config';
+import { queueConfig } from './notifications/notification.config';
+import { createEmailWorker } from './notifications/email.processor';
 
 async function bootstrap(): Promise<void> {
-  const host = process.env.REDIS_HOST ?? 'redis';
-  const port = readPort('REDIS_PORT', 6379);
+  const config = queueConfig();
+  const { host, port } = config;
   const healthPort = readPort('WORKER_HEALTH_PORT', 4001);
   let stopping = false;
   let ready = false;
 
-  // Reserved queue: no producers or application job handlers exist in this stage.
-  const worker = new Worker('deskflow-foundation', async () => {
-    throw new UnrecoverableError('No job handlers are configured in the foundation stage.');
-  }, {
-    connection: { host, port, maxRetriesPerRequest: null },
-    concurrency: 1,
-  });
+  const consumer = createEmailWorker(config);
+  const { worker } = consumer;
 
   // A separate, fail-fast connection keeps health checks bounded during outages.
   const probe = new Redis({
@@ -30,7 +26,11 @@ async function bootstrap(): Promise<void> {
 
   worker.on('ready', () => { ready = true; });
   worker.on('error', () => { console.error('Worker connection error.'); });
-  worker.on('failed', () => { console.error('Worker rejected an unsupported foundation job.'); });
+  worker.on('completed', job => console.log(JSON.stringify({ event: 'assignment_email_sent', jobId: job.id, attemptsMade: job.attemptsMade })));
+  worker.on('failed', (job, error) => console.error(JSON.stringify({ event: 'assignment_email_failed', jobId: job?.id,
+    attemptsMade: job?.attemptsMade, maxAttempts: job?.opts.attempts,
+    terminal: error.name === 'UnrecoverableError' || (job?.attemptsMade ?? 0) >= (job?.opts.attempts ?? 1) })));
+  worker.on('stalled', jobId => console.warn(JSON.stringify({ event: 'assignment_email_stalled', jobId })));
   probe.on('error', () => { /* Readiness reports the unavailable dependency. */ });
 
   const server = createServer((request, response) => {
@@ -60,7 +60,7 @@ async function bootstrap(): Promise<void> {
     deadline.unref();
     server.close();
     try {
-      await worker.close();
+      await consumer.close();
       probe.disconnect();
       clearTimeout(deadline);
       process.exitCode = exitCode;

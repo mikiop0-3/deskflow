@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": ".", "outDir": "dist-tools" },
-  "include": ["prisma/**/*.ts", "src/generated/**/*.ts"],
+  "include": ["prisma/**/*.ts", "tools/**/*.ts", "src/generated/**/*.ts"],
   "exclude": ["node_modules", "dist", "dist-test", "dist-tools", "test"]
 }

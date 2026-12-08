@@ -1,0 +1,158 @@
+{
+  "verifiedAt": "2026-12-08T13:43:56.328Z",
+  "evidence": [
+    {
+      "scenario": "normal assignment",
+      "ticketId": "6a2439ca-aac3-4f11-aff4-5208b9d8e068",
+      "title": "Step 4 assignment delivery 6371244d",
+      "history": [
+        {
+          "id": "4d35195e-f23f-4d3d-9d5c-63ecb16e6617",
+          "ticketId": "6a2439ca-aac3-4f11-aff4-5208b9d8e068",
+          "actorId": "353ea57c-ba3e-4503-a2d6-6a3673c0b98a",
+          "field": "status",
+          "oldValue": "OPEN",
+          "newValue": "IN_PROGRESS",
+          "createdAt": "2026-12-08T13:43:28.734Z",
+          "actor": {
+            "id": "353ea57c-ba3e-4503-a2d6-6a3673c0b98a",
+            "name": "DeskFlow Admin"
+          }
+        },
+        {
+          "id": "8014e995-e9c5-4e30-8b95-a4065600be98",
+          "ticketId": "6a2439ca-aac3-4f11-aff4-5208b9d8e068",
+          "actorId": "353ea57c-ba3e-4503-a2d6-6a3673c0b98a",
+          "field": "assigneeId",
+          "oldValue": null,
+          "newValue": "81890227-d27e-43e7-85b6-09b85962aef2",
+          "createdAt": "2026-12-08T13:43:28.734Z",
+          "actor": {
+            "id": "353ea57c-ba3e-4503-a2d6-6a3673c0b98a",
+            "name": "DeskFlow Admin"
+          }
+        }
+      ],
+      "job": {
+        "id": "assignment-8014e995-e9c5-4e30-8b95-a4065600be98",
+        "state": "completed",
+        "attemptsMade": 1,
+        "options": {
+          "attempts": 4,
+          "removeOnFail": false,
+          "jobId": "assignment-8014e995-e9c5-4e30-8b95-a4065600be98",
+          "removeOnComplete": {
+            "age": 604800,
+            "count": 1000
+          },
+          "backoff": {
+            "delay": 10000,
+            "type": "exponential"
+          }
+        },
+        "result": {
+          "messageId": "<assignment-8014e995-e9c5-4e30-8b95-a4065600be98@example.test>"
+        }
+      },
+      "message": {
+        "mailpitId": "2h3EFLv70lHoZhlkp6nsrz",
+        "subject": "[DeskFlow] Assigned: Step 4 assignment delivery 6371244d",
+        "to": [
+          {
+            "Name": "DeskFlow Agent",
+            "Address": "agent@example.test"
+          }
+        ],
+        "created": "2026-12-08T13:43:28.847Z",
+        "text": "Hello DeskFlow Agent,\r\n\r\nA ticket has been assigned to you.\r\nTicket: Step 4 assignment delivery 6371244d\r\nTicket ID: 6a2439ca-aac3-4f11-aff4-5208b9d8e068\r\nAssigned by: DeskFlow Admin (353ea57c-ba3e-4503-a2d6-6a3673c0b98a)\r\nRecipient: DeskFlow Agent <agent@example.test>\r\nAssignment event: 8014e995-e9c5-4e30-8b95-a4065600be98\r\n\r\nSign in to DeskFlow to view the ticket.\r\n"
+      }
+    },
+    {
+      "scenario": "SMTP outage and automatic recovery",
+      "ticketId": "02acce6f-e250-4a5b-b9f2-e8e9be8daa43",
+      "title": "Step 4 SMTP recovery 9ebf2f09",
+      "history": [
+        {
+          "id": "5bb52d05-e3e9-4279-bbec-a9d7300bf61d",
+          "ticketId": "02acce6f-e250-4a5b-b9f2-e8e9be8daa43",
+          "actorId": "81890227-d27e-43e7-85b6-09b85962aef2",
+          "field": "assigneeId",
+          "oldValue": null,
+          "newValue": "81890227-d27e-43e7-85b6-09b85962aef2",
+          "createdAt": "2026-12-08T13:43:35.228Z",
+          "actor": {
+            "id": "81890227-d27e-43e7-85b6-09b85962aef2",
+            "name": "DeskFlow Agent"
+          }
+        },
+        {
+          "id": "bd6b3b76-c05c-4949-b3e5-4f89df679c7c",
+          "ticketId": "02acce6f-e250-4a5b-b9f2-e8e9be8daa43",
+          "actorId": "81890227-d27e-43e7-85b6-09b85962aef2",
+          "field": "status",
+          "oldValue": "OPEN",
+          "newValue": "IN_PROGRESS",
+          "createdAt": "2026-12-08T13:43:35.228Z",
+          "actor": {
+            "id": "81890227-d27e-43e7-85b6-09b85962aef2",
+            "name": "DeskFlow Agent"
+          }
+        }
+      ],
+      "job": {
+        "id": "assignment-5bb52d05-e3e9-4279-bbec-a9d7300bf61d",
+        "state": "completed",
+        "attemptsMade": 2,
+        "options": {
+          "attempts": 4,
+          "removeOnFail": false,
+          "jobId": "assignment-5bb52d05-e3e9-4279-bbec-a9d7300bf61d",
+          "removeOnComplete": {
+            "age": 604800,
+            "count": 1000
+          },
+          "backoff": {
+            "delay": 10000,
+            "type": "exponential"
+          }
+        },
+        "failedReason": "SMTP delivery failed.",
+        "result": {
+          "messageId": "<assignment-5bb52d05-e3e9-4279-bbec-a9d7300bf61d@example.test>"
+        }
+      },
+      "failedAttempt": {
+        "id": "assignment-5bb52d05-e3e9-4279-bbec-a9d7300bf61d",
+        "state": "delayed",
+        "attemptsMade": 1,
+        "options": {
+          "attempts": 4,
+          "removeOnFail": false,
+          "jobId": "assignment-5bb52d05-e3e9-4279-bbec-a9d7300bf61d",
+          "removeOnComplete": {
+            "age": 604800,
+            "count": 1000
+          },
+          "backoff": {
+            "delay": 10000,
+            "type": "exponential"
+          }
+        },
+        "failedReason": "SMTP delivery failed.",
+        "result": null
+      },
+      "message": {
+        "mailpitId": "5999o68IN5XPSlgGzQ1aaK",
+        "subject": "[DeskFlow] Assigned: Step 4 SMTP recovery 9ebf2f09",
+        "to": [
+          {
+            "Name": "DeskFlow Agent",
+            "Address": "agent@example.test"
+          }
+        ],
+        "created": "2026-12-08T13:43:50.331Z",
+        "text": "Hello DeskFlow Agent,\r\n\r\nA ticket has been assigned to you.\r\nTicket: Step 4 SMTP recovery 9ebf2f09\r\nTicket ID: 02acce6f-e250-4a5b-b9f2-e8e9be8daa43\r\nAssigned by: DeskFlow Agent (81890227-d27e-43e7-85b6-09b85962aef2)\r\nRecipient: DeskFlow Agent <agent@example.test>\r\nAssignment event: 5bb52d05-e3e9-4279-bbec-a9d7300bf61d\r\n\r\nSign in to DeskFlow to view the ticket.\r\n"
+      }
+    }
+  ]
+}

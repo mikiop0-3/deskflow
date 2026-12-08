@@ -10,6 +10,21 @@ x-backend-image: &backend-image
     dockerfile: apps/backend/Dockerfile
     target: runtime
 
+x-queue-environment: &queue-environment
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  NOTIFICATION_QUEUE: ${NOTIFICATION_QUEUE:-ticket-notifications}
+  NOTIFICATION_QUEUE_PREFIX: ${NOTIFICATION_QUEUE_PREFIX:-deskflow}
+  NOTIFICATION_BACKOFF_MS: ${NOTIFICATION_BACKOFF_MS:-10000}
+  NOTIFICATION_CONCURRENCY: ${NOTIFICATION_CONCURRENCY:-2}
+
+x-smtp-environment: &smtp-environment
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_FROM: ${SMTP_FROM:-deskflow@example.test}
+  SMTP_SECURE: "false"
+  SMTP_TIMEOUT_MS: ${SMTP_TIMEOUT_MS:-5000}
+
 services:
   migrate:
     image: deskflow-db-tools:${DESKFLOW_VERSION:-0.1.0}
@@ -20,7 +35,7 @@ services:
     init: true
     restart: "no"
     environment:
-      <<: *database-environment
+      <<: [*database-environment, *queue-environment, *smtp-environment]
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_AGENT_EMAIL: ${SEED_AGENT_EMAIL:-}
@@ -62,14 +77,12 @@ services:
     <<: *backend-image
     init: true
     environment:
-      <<: *database-environment
+      <<: [*database-environment, *queue-environment]
       NODE_ENV: production
       PORT: "4000"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-}
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-900}
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
@@ -92,12 +105,9 @@ services:
     init: true
     command: ["node", "apps/backend/dist/worker.js"]
     environment:
+      <<: [*queue-environment, *smtp-environment]
       NODE_ENV: production
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
       WORKER_HEALTH_PORT: "4001"
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
     depends_on:
       redis:
         condition: service_healthy

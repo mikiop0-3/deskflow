@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Queue } from 'bullmq';
+import { NOTIFICATION_QUEUE } from '../src/notifications/notification.queue';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaPg } from '@prisma/adapter-pg';
 import Redis from 'ioredis';
@@ -32,6 +34,7 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
   ])));
   let app: INestApplication | undefined;
   let created = false;
+  let notificationQueue: Queue | undefined;
   try {
     await admin.$executeRawUnsafe(`CREATE DATABASE "${name}"`); created = true;
     execFileSync(process.execPath, [resolve('../../node_modules/prisma/build/index.js'), 'migrate', 'deploy'],
@@ -40,8 +43,11 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
     process.env.DATABASE_URL = url.toString();
     process.env.JWT_SECRET = randomBytes(48).toString('hex');
     process.env.REDIS_KEY_PREFIX = prefix;
+    process.env.NOTIFICATION_QUEUE_PREFIX = name;
     process.env.FRONTEND_URL = 'http://localhost:3000';
     app = await NestFactory.create(AppModule, { logger: false });
+    notificationQueue = app.get<Queue>(NOTIFICATION_QUEUE);
+    await notificationQueue.waitUntilReady();
     configureHttp(app); await app.listen(0, '0.0.0.0');
     const base = (await app.getUrl()).replace('[::1]', '127.0.0.1').replace('0.0.0.0', '127.0.0.1');
     async function call(method: string, path: string, token?: string, body?: unknown) {
@@ -113,6 +119,7 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: null })).status, 400);
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { actorId: otherId })).status, 400);
       assert.equal(await prisma.ticketHistory.count(), 0);
+      assert.equal(await notificationQueue!.getWaitingCount(), 0);
       const result = await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'IN_PROGRESS', assigneeId: users.AGENT.id, priority: 'HIGH' });
       assert.equal(result.status, 200);
       const history = await call('GET', `/api/tickets/${first}/history`, tokens.EMPLOYEE);
@@ -122,6 +129,11 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
         [['assigneeId', null, users.AGENT.id], ['status', 'OPEN', 'IN_PROGRESS']]);
       await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'IN_PROGRESS', assigneeId: users.AGENT.id });
       assert.equal(await prisma.ticketHistory.count(), 2);
+      assert.equal(await notificationQueue!.getWaitingCount(), 1);
+      const [queued] = await notificationQueue!.getJobs(['waiting']);
+      assert.equal(queued.data.recipient.id, users.AGENT.id);
+      assert.equal(queued.id, 'assignment-' + history.body.items.find((row: any) => row.field === 'assigneeId').id);
+      assert.ok(!JSON.stringify(queued.data).includes('password'));
     });
     await t.test('database failure inserting history rolls the ticket update back', async () => {
       await prisma.$executeRawUnsafe(`CREATE FUNCTION reject_history() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test audit failure'; END $$`);
@@ -130,6 +142,7 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
         const result = await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'RESOLVED', assigneeId: null });
         assert.equal(result.status, 500); assert.equal(result.body.message, 'Internal server error.');
         const row = await prisma.ticket.findUniqueOrThrow({ where: { id: first } });
+        assert.equal(await notificationQueue!.getWaitingCount(), 1);
         assert.equal(row.status, 'IN_PROGRESS'); assert.equal(row.assigneeId, users.AGENT.id); assert.equal(await prisma.ticketHistory.count(), 2);
       } finally { await prisma.$executeRawUnsafe('DROP TRIGGER reject_history ON "TicketHistory"'); await prisma.$executeRawUnsafe('DROP FUNCTION reject_history()'); }
     });
@@ -138,6 +151,7 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.ok(results.every(r => r.status === 200)); assert.equal(await prisma.ticketHistory.count(), 3);
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'CLOSED', assigneeId: null })).status, 200);
       assert.equal(await prisma.ticketHistory.count(), 5);
+      assert.equal(await notificationQueue!.getWaitingCount(), 1);
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'OPEN' })).status, 409);
     });
     await t.test('comments derive author and dashboard counts match persisted tickets', async () => {
@@ -190,6 +204,7 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.equal((await call('GET', '/health')).status, 200);
     });
   } finally {
+    if (notificationQueue) await notificationQueue.obliterate({ force: true });
     if (app) await app.close();
     await prisma.$disconnect();
     if (created) await admin.$executeRawUnsafe(`DROP DATABASE "${name}"`);

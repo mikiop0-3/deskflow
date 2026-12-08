@@ -1,4 +1,4 @@
-# Step 3 API usage and security
+# API usage and security
 
 Swagger UI: <http://localhost:4000/api/docs>. OpenAPI JSON: `/api/docs-json`.
 All API paths below start with `/api`. Health stays at `/health` for Docker.
@@ -44,8 +44,8 @@ Ticket updates lock the row inside a Prisma transaction, validate the next state
 and Agent assignee, update the ticket, and insert status/assignment history before
 commit. An invalid change or failed history insert rolls everything back. Actor
 IDs come from the authenticated request. Priority changes do not produce history
-because the assignment requires status/assignment audit. No notification job is
-enqueued at this stage.
+because the assignment requires status/assignment audit. An assignment email is queued after a successful commit when the assignee changes
+to an Agent. See [notification delivery and recovery](notifications.md).
 
 ## Security contract
 

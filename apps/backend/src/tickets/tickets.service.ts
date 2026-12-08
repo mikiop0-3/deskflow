@@ -5,13 +5,16 @@ import { Identity } from '../security/access';
 import { authorSummary } from '../users/users.service';
 import { offset, PageDto, pageResult } from '../common/dto';
 import { CreateTicketDto, TicketQueryDto, UpdateTicketDto } from './tickets.dto';
+import { randomUUID } from 'node:crypto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { AssignmentEmail } from '../notifications/assignment-email';
 
 const relations = { category: true, createdBy: { select: authorSummary }, assignee: { select: authorSummary } } as const;
 const nextStatus: Partial<Record<TicketStatus, TicketStatus>> = { OPEN: 'IN_PROGRESS', IN_PROGRESS: 'RESOLVED', RESOLVED: 'CLOSED' };
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationsService) {}
   private visibility(user: Identity): Prisma.TicketWhereInput { return user.role === 'EMPLOYEE' ? { createdById: user.id } : {}; }
   async accessible(id: string, user: Identity) {
     const ticket = await this.prisma.ticket.findFirst({ where: { id, ...this.visibility(user) }, include: relations });
@@ -34,25 +37,37 @@ export class TicketsService {
   async update(id: string, dto: UpdateTicketDto, user: Identity) {
     if (user.role === 'EMPLOYEE') throw new ForbiddenException('Agent or Admin required.');
     if (Object.values(dto).every(value => value === undefined)) throw new BadRequestException('Supply status, priority or assigneeId.');
-    return this.prisma.$transaction(async tx => {
+    const result = await this.prisma.$transaction(async tx => {
       // Serializes edits so the audit oldValue always reflects the actual prior row.
       const [ticket] = await tx.$queryRaw<Ticket[]>`SELECT * FROM "Ticket" WHERE id = ${id}::uuid FOR UPDATE`;
       if (!ticket) throw new NotFoundException('Ticket not found.');
       if (dto.status !== undefined && dto.status !== ticket.status && nextStatus[ticket.status] !== dto.status) {
         throw new ConflictException('Invalid status transition.');
       }
+      let recipient: AssignmentEmail['recipient'] | undefined;
       if (dto.assigneeId) {
         // Share lock prevents a concurrent role change between validation and assignment.
-        const [assignee] = await tx.$queryRaw<Array<{ role: Role }>>`SELECT role FROM "User" WHERE id = ${dto.assigneeId}::uuid FOR SHARE`;
+        const [assignee] = await tx.$queryRaw<Array<{ role: Role; id: string; name: string; email: string }>>`SELECT id, name, email, role FROM "User" WHERE id = ${dto.assigneeId}::uuid FOR SHARE`;
         if (!assignee || assignee.role !== 'AGENT') throw new BadRequestException('Assignee must be an existing Agent.');
+        recipient = { id: assignee.id, name: assignee.name, email: assignee.email };
       }
       const history: Prisma.TicketHistoryCreateManyInput[] = [];
       if (dto.status !== undefined && dto.status !== ticket.status) history.push({ ticketId: id, actorId: user.id, field: 'status', oldValue: ticket.status, newValue: dto.status });
-      if (dto.assigneeId !== undefined && dto.assigneeId !== ticket.assigneeId) history.push({ ticketId: id, actorId: user.id, field: 'assigneeId', oldValue: ticket.assigneeId, newValue: dto.assigneeId });
+      const assignmentChanged = dto.assigneeId !== undefined && dto.assigneeId !== ticket.assigneeId;
+      const historyId = assignmentChanged ? randomUUID() : undefined;
+      if (assignmentChanged) history.push({ id: historyId, ticketId: id, actorId: user.id, field: 'assigneeId', oldValue: ticket.assigneeId, newValue: dto.assigneeId });
       const updated = await tx.ticket.update({ where: { id }, data: { status: dto.status, priority: dto.priority, assigneeId: dto.assigneeId }, include: relations });
       if (history.length) await tx.ticketHistory.createMany({ data: history });
-      return updated;
+      let notification: AssignmentEmail | undefined;
+      if (historyId && recipient) {
+        const actor = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { id: true, name: true } });
+        notification = { version: 1, historyId, ticketId: id, title: ticket.title, recipient, actor };
+      }
+      return { updated, notification };
     });
+    // This point is reached only after Prisma confirms commit, never inside its callback.
+    if (result.notification) await this.notifications.assigned(result.notification);
+    return result.updated;
   }
   async history(id: string, query: PageDto, user: Identity) {
     await this.accessible(id, user);

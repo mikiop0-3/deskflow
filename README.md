@@ -1,12 +1,13 @@
-# DeskFlow — database foundation
+# DeskFlow - core API and assignment email
 
-Stages 1–2 of the nine-page **DeskFlow Internship Project Assignment**. This npm
+Stages 1-4 of the nine-page **DeskFlow Internship Project Assignment**. This npm
 workspace contains a NestJS API, a Next.js App Router shell, and the Docker
 infrastructure described on assignment pages 4–7.
 
 Authentication, role/ownership authorization, tickets, comments, history and dashboard
 counts are implemented. Swagger is at http://localhost:4000/api/docs.
-Email queue behavior and frontend feature pages remain later work; the home page is blank.
+Assignment emails now run through BullMQ and the separate Nodemailer worker.
+Frontend feature pages remain later work; the home page is blank.
 
 ## Prerequisites
 
@@ -31,7 +32,7 @@ Every environment variable is described in `.env.example`.
 
 Also set `JWT_SECRET` to a private random value of at least 32 bytes. Generate it
 locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
-and save it only in `.env`. `JWT_TTL_SECONDS` defaults to 900 (allowed: 300�3600).
+and save it only in `.env`. `JWT_TTL_SECONDS` defaults to 900 (allowed: 300–3600).
 The API refuses to start with a missing/short secret.
 
 Before the first startup, also supply `SEED_ADMIN_EMAIL`, `SEED_AGENT_EMAIL`,
@@ -61,8 +62,9 @@ docker compose down
 Equivalent npm scripts are `npm run up`, `npm run ps`, `npm run logs`, and
 `npm run down`. To follow one service: `npm run logs -- backend`.
 
-For an existing Step 2 installation, preserve `.env`, its database/seed credentials
-and volumes. Add the JWT variables, then build only the changed backend and database tools:
+For an existing Step 3 installation, preserve `.env`, its credentials and volumes.
+Queue/sender defaults work with the existing Mailpit service; optional settings are
+documented in `.env.example`. Build only the changed backend and database tools:
 
 ```sh
 docker compose build backend migrate
@@ -77,7 +79,7 @@ On a fresh clone, use the full startup command above.
 | Frontend | http://localhost:3000 | Blank App Router shell |
 | Frontend readiness | http://localhost:3000/health | Frontend process status |
 | API readiness | http://localhost:4000/health | API and actual PostgreSQL query |
-| Mailpit | http://localhost:8025 | Local inbox for the later notification stage |
+| Mailpit | http://localhost:8025 | Assignment email inbox |
 
 The API health response is HTTP 200 with
 `{"status":"ok","api":"up","database":"up"}`. Database failures/timeouts return
@@ -97,11 +99,11 @@ localhost:3000 -> frontend ----> backend <- localhost:4000
                                                 localhost:8025
 ```
 
-The arrows to Redis, SMTP, and the frontend API URL reserve the assignment's
-future connections. There are no API queue producers, email handlers, or frontend
-API calls in this stage. The separate BullMQ worker listens on the reserved
-`deskflow-foundation` queue, stays idle, and rejects unexpected jobs. Its private
-port 4001 checks the worker loop and live Redis connectivity.
+The API enqueues assignment emails in Redis after the ticket/history transaction
+commits. The separate BullMQ worker consumes `ticket-notifications` and sends mail
+through Mailpit with Nodemailer. Its private port 4001 checks the worker loop and
+live Redis connectivity, allowing SMTP outages to recover through job retries.
+Frontend API calls remain future work.
 
 The six running services and one-off migration job share a project-scoped,
 internal Docker bridge network. Service
@@ -212,6 +214,7 @@ docker compose build migrate
 npm run test:docker
 npm run test:database
 npm run test:e2e
+npm run test:notifications
 ```
 
 The database suite creates and drops only a randomly named `deskflow_verify_*`
@@ -227,7 +230,8 @@ permissions, validation, JWT/logout, role changes, history rollback, concurrency
 pagination and dashboard counts. Its Redis keys use a random namespace. Both are
 cleaned afterward; tests never flush Redis or reset the main database.
 
-See [API usage and security](docs/api.md) and [Step 3 verification](STEP3_VERIFICATION.md).
+See [assignment notifications and recovery](docs/notifications.md),
+[Step 4 verification](STEP4_VERIFICATION.md), and [API usage and security](docs/api.md) and [Step 3 verification](STEP3_VERIFICATION.md).
 See [Step 2 verification](STEP2_VERIFICATION.md) for executed commands/results;
 [VERIFICATION.md](VERIFICATION.md) preserves the original Step 1 report.
 
@@ -243,9 +247,13 @@ docker compose exec frontend id
 
 ## Next stage boundary
 
-Stop after Step 3. No notification jobs, SMTP delivery, frontend feature pages,
-refresh tokens or other stretch goals are implemented. The existing worker and
-Mailpit infrastructure remain ready for the next stage.
+Stop after Step 4. Assignment emails are implemented; frontend feature pages,
+dashboard UI, refresh tokens and other stretch goals remain future work.
+
+When an Agent/Admin assigns a ticket, inspect its history and the email in
+http://localhost:8025. The worker retries SMTP failures three times with exponential
+backoff. Read [delivery guarantees and replay instructions](docs/notifications.md)
+for the post-commit enqueue crash window and possible duplicate SMTP delivery.
 
 ## Layout
 

@@ -46,8 +46,8 @@ export function configureHttp(app: INestApplication) {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true,
     transform: true, validationError: { target: false, value: false } }));
   app.useGlobalFilters(new SafeErrors());
-  const config = new DocumentBuilder().setTitle('DeskFlow API').setVersion('0.3.0')
-    .setDescription('Step 3. EMPLOYEE owns tickets; AGENT/ADMIN support all tickets; ADMIN manages roles. Errors contain statusCode, message and requestId. No email jobs yet.')
+  const config = new DocumentBuilder().setTitle('DeskFlow API').setVersion('0.4.0')
+    .setDescription('Step 4. EMPLOYEE owns tickets; AGENT/ADMIN support all tickets; ADMIN manages roles. Errors contain statusCode, message and requestId. Assignment emails are queued after commit.')
     .addBearerAuth().build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, config), {
     swaggerOptions: { persistAuthorization: false }, jsonDocumentUrl: 'api/docs-json',
