@@ -2,6 +2,7 @@ node_modules/
 apps/backend/src/generated/
 dist/
 dist-test/
+dist-tools/
 .next/
 coverage/
 *.tsbuildinfo

@@ -15,6 +15,16 @@ FROM deps AS build
 COPY apps/backend ./apps/backend
 RUN npm run build --workspace @deskflow/backend
 
+# One-off database tooling; the API/worker runtime still excludes dev dependencies.
+FROM build AS db-tools
+RUN npm run build:tools --workspace @deskflow/backend \
+    && npm run test:compile --workspace @deskflow/backend \
+    && chown -R node:node /app/apps/backend
+WORKDIR /app/apps/backend
+ENV NODE_ENV=production CHECKPOINT_DISABLE=1
+USER node
+CMD ["npm", "run", "db:setup"]
+
 FROM base AS production-deps
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json ./apps/backend/package.json

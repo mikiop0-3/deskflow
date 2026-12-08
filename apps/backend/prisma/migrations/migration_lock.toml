@@ -1,0 +1,2 @@
+# Keep migration history tied to PostgreSQL.
+provider = "postgresql"

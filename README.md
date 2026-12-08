@@ -1,11 +1,12 @@
-# DeskFlow — foundation
+# DeskFlow — database foundation
 
-Stage 1 of the nine-page **DeskFlow Internship Project Assignment**. This npm
+Stages 1–2 of the nine-page **DeskFlow Internship Project Assignment**. This npm
 workspace contains a NestJS API, a Next.js App Router shell, and the Docker
 infrastructure described on assignment pages 4–7.
 
-There are no tickets, authentication, users, domain database models, notification
-handlers, or frontend UI yet. The frontend home page is deliberately blank.
+The five database models, migration and seed accounts/categories are implemented.
+There are no authentication endpoints, ticket controllers/services, notification
+handlers, or frontend feature pages yet. The home page is deliberately blank.
 
 ## Prerequisites
 
@@ -28,6 +29,23 @@ with a private, URL-safe local password before starting. The example password is
 only a placeholder. `.env` is ignored by Git and excluded from every Docker build.
 Every environment variable is described in `.env.example`.
 
+Before the first startup, also supply `SEED_ADMIN_EMAIL`, `SEED_AGENT_EMAIL`,
+`SEED_EMPLOYEE_EMAIL` and their corresponding `SEED_*_PASSWORD` values in `.env`.
+The template emails are examples; passwords are intentionally blank. Use three
+distinct passwords from a password manager, each at least 16 characters and at
+most 72 UTF-8 bytes. To generate a random URL-safe password locally, run this and
+paste its output into your private `.env` (repeat once per account):
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"
+```
+
+The one-off `migrate` service deploys committed SQL and seeds before the API starts.
+Missing/invalid seed credentials or an existing account role conflict make it fail
+and prevent a fresh API startup. Inspect `docker compose logs migrate`, correct
+`.env`, then retry `docker compose up --detach --wait`. No manual database editing
+is needed for a fresh clone. Seed passwords never enter builds or API/worker envs.
+
 ```sh
 docker compose up --build --detach --wait
 docker compose ps
@@ -37,6 +55,17 @@ docker compose down
 
 Equivalent npm scripts are `npm run up`, `npm run ps`, `npm run logs`, and
 `npm run down`. To follow one service: `npm run logs -- backend`.
+
+For an existing Step 1 installation, preserve `.env` and its PostgreSQL password,
+add the six seed variables, then build only the changed backend and database tools:
+
+```sh
+docker compose build backend migrate
+docker compose up --detach --no-build --wait backend worker
+```
+
+This reuses existing frontend, PostgreSQL, Redis and Mailpit images/containers.
+On a fresh clone, use the full startup command above.
 
 | Service | Local address | Purpose |
 | --- | --- | --- |
@@ -69,7 +98,8 @@ API calls in this stage. The separate BullMQ worker listens on the reserved
 `deskflow-foundation` queue, stays idle, and rejects unexpected jobs. Its private
 port 4001 checks the worker loop and live Redis connectivity.
 
-All six services share a project-scoped, internal Docker bridge network. Service
+The six running services and one-off migration job share a project-scoped,
+internal Docker bridge network. Service
 DNS names (`postgres`, `redis`, `backend`, `mailpit`) resolve inside that network.
 Frontend, API, and Mailpit also join an edge bridge so Docker can publish their
 ports to the host. Only their UI/API ports are published, bound to loopback.
@@ -91,6 +121,38 @@ optional CLI/TypeScript peers out of the image. BullMQ uses the JavaScript fallb
 for optional native acceleration. The root package narrowly overrides Prisma
 config's `effect` dependency to patched version 3.22.1; generation and validation
 are checked with that version.
+
+The separate non-root `db-tools` target includes the CLI and compiled seed/test
+tools. Its `migrate` service exits successfully after setup; it is not a seventh
+long-running server. Inspect completed jobs with `docker compose ps --all`.
+
+## Schema, migration and seed
+
+See [the Mermaid ERD and database design](docs/database.md) for all five models,
+cardinalities, indexes, delete policies and future authorization requirements.
+Users default to `EMPLOYEE`; tickets default to `OPEN` and `MEDIUM`. Future public
+registration must omit/reject a role field and explicitly assign `EMPLOYEE`;
+this database default does not replace backend authorization.
+
+```sh
+npm run db:setup     # deploy migrations, then seed; also runs on Compose startup
+npm run migrate      # deploy committed migrations only
+npm run seed         # explicitly rerun the idempotent seed
+docker compose run --rm migrate npm run prisma:migrate:status
+```
+
+The seed inserts Hardware, Software, Network and Access, plus one account for each
+role. Environment emails identify accounts. New passwords use bcrypt with random
+salts and cost 12. Reruns preserve IDs, hashes, names, roles and timestamps. A
+conflicting role causes a transactional failure, never an implicit promotion.
+Changing environment passwords does not reset existing accounts; keep seed emails
+stable after initial setup. No login endpoint exists at this stage.
+
+The generated migration and `migration_lock.toml` are committed under
+`apps/backend/prisma/migrations/`. Generate later migrations using `prisma migrate
+dev` against a disposable development database; review and commit SQL, then use
+`prisma migrate deploy` for startup. Do not replace migration history with `db push`,
+delete applied migrations, or reset the existing named volume.
 
 ## Data and environment
 
@@ -117,8 +179,8 @@ npm run docker:validate
 ```
 
 Prisma generation also runs before backend builds, type checks, and tests. Prisma
-7 generates a client into `apps/backend/src/generated/prisma` with no application
-models. The generated TypeScript compiles with the backend. Runtime connections
+7 generates the model client into `apps/backend/src/generated/prisma`.
+The generated TypeScript compiles with the backend. Runtime connections
 use `@prisma/adapter-pg`. The Prisma CLI is a development dependency; it is not
 included in the runtime image.
 
@@ -135,8 +197,22 @@ Remove-Item Env:DATABASE_URL
 
 The test suite exercises the real Nest HTTP layer with a substituted Prisma
 provider: successful database check, failed check with sanitized error, and timeout.
-These tests do not replace a real PostgreSQL/Compose smoke test. See
-[VERIFICATION.md](VERIFICATION.md) for the commands actually run and their results.
+It also checks seed credential validation. For real database integration tests:
+
+```sh
+npm run test:database
+docker compose run --rm migrate npm test
+```
+
+The database suite creates and drops only a randomly named `deskflow_verify_*`
+database on the existing PostgreSQL server. It deploys the real migration twice,
+verifies bcrypt hashes and seed idempotency/concurrency, checks defaults, all seven
+foreign keys, uniqueness, enums, delete restrictions and indexes. It needs
+`CREATEDB` permission, available in local Compose. Test credentials are generated
+in memory; main DeskFlow data is not modified.
+
+See [Step 2 verification](STEP2_VERIFICATION.md) for executed commands/results;
+[VERIFICATION.md](VERIFICATION.md) preserves the original Step 1 report.
 
 Useful container diagnostics:
 
@@ -150,20 +226,20 @@ docker compose exec frontend id
 
 ## Next stage boundary
 
-The assignment's domain schema, initial migration, seed accounts/categories, and
-one-off migration/seed service belong to the next database stage. There are no
-migrations or seeds to run now, so startup does not perform a fake migration or
-seed. Add the real `migrate`/`seed` scripts and the migration gate together with
-that stage. Authentication, ticket features, email jobs, Swagger, UI dependencies,
-and application e2e tests against a separate test database remain future work.
+Stop after Step 2. Authentication endpoints, ticket controllers/services, ownership
+and role guards, workflow transactions/history writes, email jobs, Swagger and
+frontend pages remain future work. Foreign keys verify referenced users exist;
+the future assignment service must separately enforce agent eligibility.
 
 ## Layout
 
 ```text
-apps/backend/        Nest API, Prisma schema, worker, health tests, Dockerfile
+apps/backend/        Nest API, Prisma models/migrations/seed, worker and tests
 apps/frontend/       Next.js App Router shell and Dockerfile
-docker-compose.yml  Six services, network, volumes, health checks
+docs/database.md     Detailed Mermaid ERD and database design
+docker-compose.yml  Six running services plus migration/seed startup job
 .env.example        Documented local configuration template
 package-lock.json   Shared reproducible npm dependency graph
 VERIFICATION.md     Exact verification commands, results, and limitations
+STEP2_VERIFICATION.md Database stage changes, commands and verification
 ```

@@ -5,6 +5,7 @@ apps/backend/src/generated
 **/.env.*
 **/dist
 **/dist-test
+**/dist-tools
 **/.next
 **/coverage
 **/*.tsbuildinfo

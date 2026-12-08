@@ -1,5 +1,8 @@
 name: ${COMPOSE_PROJECT_NAME:-deskflow}
 
+x-database-environment: &database-environment
+  DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
+
 x-backend-image: &backend-image
   image: deskflow-backend:${DESKFLOW_VERSION:-0.1.0}
   build:
@@ -8,6 +11,27 @@ x-backend-image: &backend-image
     target: runtime
 
 services:
+  migrate:
+    image: deskflow-db-tools:${DESKFLOW_VERSION:-0.1.0}
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: db-tools
+    init: true
+    restart: "no"
+    environment:
+      <<: *database-environment
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_AGENT_EMAIL: ${SEED_AGENT_EMAIL:-}
+      SEED_AGENT_PASSWORD: ${SEED_AGENT_PASSWORD:-}
+      SEED_EMPLOYEE_EMAIL: ${SEED_EMPLOYEE_EMAIL:-}
+      SEED_EMPLOYEE_PASSWORD: ${SEED_EMPLOYEE_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [deskflow]
+
   frontend:
     image: deskflow-frontend:${DESKFLOW_VERSION:-0.1.0}
     build:
@@ -38,15 +62,17 @@ services:
     <<: *backend-image
     init: true
     environment:
+      <<: *database-environment
       NODE_ENV: production
       PORT: "4000"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
