@@ -2,11 +2,11 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Test } from '@nestjs/testing';
-import { AppModule } from '../src/app.module';
+import { HealthModule } from '../src/health/health.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 async function requestHealth(query: () => Promise<unknown>) {
-  const module = await Test.createTestingModule({ imports: [AppModule] })
+  const module = await Test.createTestingModule({ imports: [HealthModule] })
     .overrideProvider(PrismaService)
     .useValue({ $queryRaw: query })
     .compile();

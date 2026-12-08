@@ -66,6 +66,8 @@ services:
       NODE_ENV: production
       PORT: "4000"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-900}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:

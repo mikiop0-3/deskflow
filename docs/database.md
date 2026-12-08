@@ -100,19 +100,19 @@ each index `(ticketId, createdAt)` for chronological detail views and their
 `authorId`/`actorId` foreign key for joins and referential checks. Primary and unique
 keys have their own PostgreSQL indexes.
 
-## Authorization boundary for the next stage
+## Authorization boundary (implemented in Step 3)
 
 The User role defaults to **EMPLOYEE** in both Prisma and the SQL migration.
-**Future public registration must not accept a privileged role from its request.**
-Its DTO must omit `role`, reject unexpected fields, and the service must explicitly
-create an EMPLOYEE. Only an authenticated, authorized admin operation may change
+**Public registration does not accept a role from its request.**
+Its DTO omits `role`, rejects unexpected fields, and the service explicitly
+creates an EMPLOYEE. Only an authenticated, authorized admin operation may change
 roles. A database default alone does not authorize or sanitize a request.
 
 Assignee foreign keys guarantee that the user exists; a foreign key to User cannot
-filter by role. The future assignment service must validate that the assignee is an
-agent, and enforce the caller's Agent/Admin permissions. Employee ownership checks
-and the permitted status transition sequence also belong to those later services.
-No endpoint exists here that accepts user-supplied roles, assignments, or statuses.
+filter by role. The ticket service validates that a new assignee is an Agent,
+and enforces the caller's Agent/Admin permissions. Backend ownership checks and
+status transitions are implemented in Step 3. See [API security](api.md) for the
+endpoint rules, transactional history, JWT revocation and role-change behavior.
 
 ## Seed behavior
 

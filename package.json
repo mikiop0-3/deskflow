@@ -11,6 +11,8 @@
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspace @deskflow/backend",
+    "test:e2e": "docker compose run --rm migrate npm run test:e2e",
+    "test:docker": "docker compose run --rm migrate npm test",
     "test:database": "docker compose run --rm migrate npm run test:database",
     "db:setup": "docker compose run --rm migrate",
     "migrate": "docker compose run --rm migrate npm run prisma:migrate:deploy",

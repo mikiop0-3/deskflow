@@ -4,9 +4,9 @@ Stages 1–2 of the nine-page **DeskFlow Internship Project Assignment**. This n
 workspace contains a NestJS API, a Next.js App Router shell, and the Docker
 infrastructure described on assignment pages 4–7.
 
-The five database models, migration and seed accounts/categories are implemented.
-There are no authentication endpoints, ticket controllers/services, notification
-handlers, or frontend feature pages yet. The home page is deliberately blank.
+Authentication, role/ownership authorization, tickets, comments, history and dashboard
+counts are implemented. Swagger is at http://localhost:4000/api/docs.
+Email queue behavior and frontend feature pages remain later work; the home page is blank.
 
 ## Prerequisites
 
@@ -28,6 +28,11 @@ On Linux/macOS, use `test -f .env || cp .env.example .env`. Replace the placehol
 with a private, URL-safe local password before starting. The example password is
 only a placeholder. `.env` is ignored by Git and excluded from every Docker build.
 Every environment variable is described in `.env.example`.
+
+Also set `JWT_SECRET` to a private random value of at least 32 bytes. Generate it
+locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
+and save it only in `.env`. `JWT_TTL_SECONDS` defaults to 900 (allowed: 300�3600).
+The API refuses to start with a missing/short secret.
 
 Before the first startup, also supply `SEED_ADMIN_EMAIL`, `SEED_AGENT_EMAIL`,
 `SEED_EMPLOYEE_EMAIL` and their corresponding `SEED_*_PASSWORD` values in `.env`.
@@ -56,8 +61,8 @@ docker compose down
 Equivalent npm scripts are `npm run up`, `npm run ps`, `npm run logs`, and
 `npm run down`. To follow one service: `npm run logs -- backend`.
 
-For an existing Step 1 installation, preserve `.env` and its PostgreSQL password,
-add the six seed variables, then build only the changed backend and database tools:
+For an existing Step 2 installation, preserve `.env`, its database/seed credentials
+and volumes. Add the JWT variables, then build only the changed backend and database tools:
 
 ```sh
 docker compose build backend migrate
@@ -129,9 +134,9 @@ long-running server. Inspect completed jobs with `docker compose ps --all`.
 ## Schema, migration and seed
 
 See [the Mermaid ERD and database design](docs/database.md) for all five models,
-cardinalities, indexes, delete policies and future authorization requirements.
-Users default to `EMPLOYEE`; tickets default to `OPEN` and `MEDIUM`. Future public
-registration must omit/reject a role field and explicitly assign `EMPLOYEE`;
+cardinalities, indexes, delete policies and authorization design notes.
+Users default to `EMPLOYEE`; tickets default to `OPEN` and `MEDIUM`. Public
+registration rejects a role field and explicitly assigns `EMPLOYEE`;
 this database default does not replace backend authorization.
 
 ```sh
@@ -146,7 +151,9 @@ role. Environment emails identify accounts. New passwords use bcrypt with random
 salts and cost 12. Reruns preserve IDs, hashes, names, roles and timestamps. A
 conflicting role causes a transactional failure, never an implicit promotion.
 Changing environment passwords does not reset existing accounts; keep seed emails
-stable after initial setup. No login endpoint exists at this stage.
+stable after initial setup. Login accepts these seed credentials. If an Admin later
+changes a seed account role, the seed intentionally reports a role conflict; it will
+not undo that role change. Resolve this deliberately before rerunning startup setup.
 
 The generated migration and `migration_lock.toml` are committed under
 `apps/backend/prisma/migrations/`. Generate later migrations using `prisma migrate
@@ -197,11 +204,14 @@ Remove-Item Env:DATABASE_URL
 
 The test suite exercises the real Nest HTTP layer with a substituted Prisma
 provider: successful database check, failed check with sanitized error, and timeout.
-It also checks seed credential validation. For real database integration tests:
+It also checks seed credential validation and ticket service permissions. Start the
+Compose stack first (API e2e needs PostgreSQL and Redis). For container tests:
 
 ```sh
+docker compose build migrate
+npm run test:docker
 npm run test:database
-docker compose run --rm migrate npm test
+npm run test:e2e
 ```
 
 The database suite creates and drops only a randomly named `deskflow_verify_*`
@@ -211,6 +221,13 @@ foreign keys, uniqueness, enums, delete restrictions and indexes. It needs
 `CREATEDB` permission, available in local Compose. Test credentials are generated
 in memory; main DeskFlow data is not modified.
 
+The API e2e suite creates a separate `deskflow_api_*` database, deploys the committed
+migration, seeds ephemeral credentials, starts the real Nest HTTP app, and tests
+permissions, validation, JWT/logout, role changes, history rollback, concurrency,
+pagination and dashboard counts. Its Redis keys use a random namespace. Both are
+cleaned afterward; tests never flush Redis or reset the main database.
+
+See [API usage and security](docs/api.md) and [Step 3 verification](STEP3_VERIFICATION.md).
 See [Step 2 verification](STEP2_VERIFICATION.md) for executed commands/results;
 [VERIFICATION.md](VERIFICATION.md) preserves the original Step 1 report.
 
@@ -226,10 +243,9 @@ docker compose exec frontend id
 
 ## Next stage boundary
 
-Stop after Step 2. Authentication endpoints, ticket controllers/services, ownership
-and role guards, workflow transactions/history writes, email jobs, Swagger and
-frontend pages remain future work. Foreign keys verify referenced users exist;
-the future assignment service must separately enforce agent eligibility.
+Stop after Step 3. No notification jobs, SMTP delivery, frontend feature pages,
+refresh tokens or other stretch goals are implemented. The existing worker and
+Mailpit infrastructure remain ready for the next stage.
 
 ## Layout
 
