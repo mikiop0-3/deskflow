@@ -1,4 +1,4 @@
-// The application UI will be implemented in a later stage.
+import { redirect } from "next/navigation";
 export default function HomePage() {
-  return null;
+  redirect("/tickets");
 }

@@ -11,6 +11,8 @@
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspace @deskflow/backend",
+    "test:frontend": "npm run test --workspace @deskflow/frontend",
+    "test:ui": "npm run test:e2e --workspace @deskflow/frontend",
     "test:notifications": "docker compose run --rm migrate npm run test:notifications",
     "test:e2e": "docker compose run --rm migrate npm run test:e2e",
     "test:docker": "docker compose run --rm migrate npm test",

@@ -1,0 +1,436 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseEnv } from "node:util";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+
+test("real browser: employee, agent, admin, email and permission workflows", async ({
+  browser,
+}) => {
+  const env = parseEnv(readFileSync(resolve("../../.env"), "utf8"));
+  function credential(key: string) {
+    const value = env[key];
+    if (!value) throw new Error(`Missing ${key} in the ignored root .env`);
+    return value;
+  }
+  const evidencePath = resolve("../../docs/step5");
+  mkdirSync(evidencePath, { recursive: true });
+  const stamp = Date.now().toString(36);
+  const title = `VPN help from frontend ${stamp}`;
+  const otherName = `UI Employee ${stamp}`;
+  const otherEmail = `ui-${stamp}@example.test`;
+  const otherPassword = randomBytes(24).toString("hex");
+  const employeeContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  const agentContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  const adminContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  const otherContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  const employee = await employeeContext.newPage();
+  const agent = await agentContext.newPage();
+  const admin = await adminContext.newPage();
+  const other = await otherContext.newPage();
+  const base = process.env.UI_BASE_URL ?? "http://localhost:3000";
+  let ticketId = "";
+  let otherTicketId = "";
+  let mailId = "";
+  async function login(page: Page, email: string, password: string) {
+    await page.goto(`${base}/login`);
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    const response = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/backend/auth/login") &&
+        r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    expect((await response).status()).toBe(200);
+    expect(Object.keys(await (await response).json())).toEqual([
+      "authenticated",
+    ]);
+    await expect(page).toHaveURL(/\/tickets$/);
+    await expect(
+      page.getByRole("heading", { name: /My tickets|All tickets/ }),
+    ).toBeVisible();
+  }
+  async function create(page: Page, name: string) {
+    await page.goto(`${base}/tickets/new`);
+    await page.getByLabel("Ticket title").fill(name);
+    await page
+      .getByLabel("Category", { exact: true })
+      .selectOption({ label: "Network" });
+    await page.getByLabel("Priority", { exact: true }).selectOption("HIGH");
+    await page
+      .getByLabel("Description", { exact: true })
+      .fill(
+        "Created through the real DeskFlow frontend to verify support workflow.",
+      );
+    await page.getByRole("button", { name: "Submit ticket" }).click();
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+    return new URL(page.url()).pathname.split("/").at(-1)!;
+  }
+  try {
+    await test.step("protected routes redirect; seeded Employee login persists only in HttpOnly cookie", async () => {
+      await employee.goto(`${base}/tickets`);
+      await expect(employee).toHaveURL(/\/login$/);
+      await login(
+        employee,
+        credential("SEED_EMPLOYEE_EMAIL"),
+        credential("SEED_EMPLOYEE_PASSWORD"),
+      );
+      const cookie = (await employeeContext.cookies()).find(
+        (c) => c.name === "deskflow_session",
+      );
+      expect(cookie?.httpOnly).toBe(true);
+      expect(cookie?.sameSite).toBe("Strict");
+      expect(cookie?.secure).toBe(false);
+      expect(
+        await employee.evaluate(() =>
+          document.cookie.includes("deskflow_session"),
+        ),
+      ).toBe(false);
+      expect(await employee.evaluate(() => localStorage.length)).toBe(0);
+      await employee.reload();
+      await expect(
+        employee.getByRole("heading", { name: "My tickets" }),
+      ).toBeVisible();
+      await expect(
+        employee.getByRole("link", { name: "Dashboard", exact: true }),
+      ).toHaveCount(0);
+    });
+    await test.step("Employee creates a ticket, filters list, views history and adds a comment", async () => {
+      ticketId = await create(employee, title);
+      await expect(
+        employee.getByText(
+          "Ticket created. Your support team can now review it.",
+        ),
+      ).toBeVisible();
+      await employee
+        .getByLabel("Add a comment")
+        .fill("Employee: VPN fails when connecting from home.");
+      await employee.getByRole("button", { name: "Post comment" }).click();
+      await expect(
+        employee.getByText("Employee: VPN fails when connecting from home.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        employee.getByText("No changes recorded yet."),
+      ).toBeVisible();
+      await employee.goto(`${base}/tickets`);
+      await employee.getByLabel("Status", { exact: true }).selectOption("OPEN");
+      await employee
+        .getByLabel("Priority", { exact: true })
+        .selectOption("HIGH");
+      await expect(
+        employee.getByRole("link").filter({ hasText: title }),
+      ).toBeVisible();
+      await employee
+        .getByLabel("Status", { exact: true })
+        .selectOption("CLOSED");
+      await expect(employee.getByText("No tickets found")).toBeVisible();
+      await employee.goto(`${base}/tickets/${ticketId}`);
+      await expect(
+        employee.getByRole("heading", { name: title, exact: true }),
+      ).toBeVisible();
+      await expect(
+        employee.getByText("Employee: VPN fails when connecting from home.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await employee.screenshot({
+        path: resolve(evidencePath, "employee-ticket.png"),
+        fullPage: true,
+      });
+    });
+    await test.step("Agent assigns, advances status, comments; worker delivers actual Mailpit email", async () => {
+      await login(
+        agent,
+        credential("SEED_AGENT_EMAIL"),
+        credential("SEED_AGENT_PASSWORD"),
+      );
+      await agent.goto(`${base}/tickets/${ticketId}`);
+      await agent
+        .getByLabel("Assignee", { exact: true })
+        .selectOption({ label: "DeskFlow Agent" });
+      await agent
+        .getByLabel("Status", { exact: true })
+        .selectOption("IN_PROGRESS");
+      await agent.getByRole("button", { name: "Save changes" }).click();
+      await expect(
+        agent.getByText("Ticket updated successfully."),
+      ).toBeVisible();
+      await expect(
+        agent.getByText("assigned the ticket to", { exact: false }),
+      ).toBeVisible();
+      await agent
+        .getByLabel("Add a comment")
+        .fill("Agent: Please reconnect after the network update.");
+      await agent.getByRole("button", { name: "Post comment" }).click();
+      await expect(
+        agent.getByText("Agent: Please reconnect after the network update.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect
+        .poll(
+          async () => {
+            const inbox = await (
+              await agent.request.get("http://localhost:8025/api/v1/messages")
+            ).json();
+            const message = inbox.messages.find(
+              (m: { Subject: string; ID: string }) =>
+                m.Subject === `[DeskFlow] Assigned: ${title}`,
+            );
+            mailId = message?.ID ?? "";
+            return !!message;
+          },
+          { timeout: 30000 },
+        )
+        .toBe(true);
+      const message = await (
+        await agent.request.get(
+          `http://localhost:8025/api/v1/message/${mailId}`,
+        )
+      ).json();
+      expect(message.Text.includes(ticketId)).toBe(true);
+      await agent.screenshot({
+        path: resolve(evidencePath, "agent-workflow.png"),
+        fullPage: true,
+      });
+      await employee.reload();
+      await expect(
+        employee.getByText(
+          "Agent: Please reconnect after the network update.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await agent
+        .getByLabel("Status", { exact: true })
+        .selectOption("RESOLVED");
+      await agent.getByRole("button", { name: "Save changes" }).click();
+      await expect(agent.getByLabel("Status", { exact: true })).toHaveValue(
+        "RESOLVED",
+      );
+    });
+    await test.step("dashboard reflects real counts and links to filtered tickets", async () => {
+      await agent.goto(`${base}/dashboard`);
+      await expect(
+        agent.getByRole("heading", { name: "Support dashboard" }),
+      ).toBeVisible();
+      const counts = await (
+        await agent.request.get(`${base}/api/backend/dashboard`)
+      ).json();
+      const resolved = agent
+        .getByRole("link")
+        .filter({ hasText: /Resolved.*View tickets/ });
+      await expect(resolved).toContainText(String(counts.byStatus.RESOLVED));
+      await agent.screenshot({
+        path: resolve(evidencePath, "dashboard.png"),
+        fullPage: true,
+      });
+      await resolved.click();
+      await expect(agent.getByLabel("Status", { exact: true })).toHaveValue(
+        "RESOLVED",
+      );
+      await expect(
+        agent.getByRole("link").filter({ hasText: title }),
+      ).toBeVisible();
+    });
+    await test.step("registration is EMPLOYEE-only; ownership, CSRF and role restrictions hold through BFF", async () => {
+      await other.goto(`${base}/register`);
+      await other.getByLabel("Full name").fill(otherName);
+      await other.getByLabel("Email address").fill(otherEmail);
+      await other.getByLabel("Password", { exact: true }).fill(otherPassword);
+      await other
+        .getByRole("button", { name: "Create account", exact: true })
+        .click();
+      await expect(other).toHaveURL(/\/login\?registered=1$/);
+      await login(other, otherEmail, otherPassword);
+      otherTicketId = await create(other, `Private employee ticket ${stamp}`);
+      await employee.goto(`${base}/tickets/${otherTicketId}`);
+      await expect(employee.getByRole("main").getByRole("alert")).toContainText(
+        "Ticket not found",
+      );
+      await expect(
+        employee.getByText(`Private employee ticket ${stamp}`, { exact: true }),
+      ).toHaveCount(0);
+      await employee.goto(`${base}/dashboard`);
+      await expect(employee.getByRole("main").getByRole("alert")).toContainText(
+        "Access restricted",
+      );
+      await employee.goto(`${base}/users`);
+      await expect(employee.getByRole("main").getByRole("alert")).toContainText(
+        "Only Admins",
+      );
+      const csrf = await employee.request.post(
+        `${base}/api/backend/auth/logout`,
+        {
+          headers: {
+            Origin: "https://attacker.example",
+            "X-DeskFlow-Request": "1",
+          },
+        },
+      );
+      expect(csrf.status()).toBe(403);
+      const spoof = await employee.request.post(
+        `${base}/api/backend/auth/register`,
+        {
+          headers: { Origin: base, "X-DeskFlow-Request": "1" },
+          data: {
+            name: "Attempt",
+            email: `spoof-${stamp}@example.test`,
+            password: otherPassword,
+            role: "ADMIN",
+          },
+        },
+      );
+      expect(spoof.status()).toBe(400);
+    });
+    await test.step("Admin changes a user role; existing session sees new permission and demotion", async () => {
+      await login(
+        admin,
+        credential("SEED_ADMIN_EMAIL"),
+        credential("SEED_ADMIN_PASSWORD"),
+      );
+      await admin.goto(`${base}/users`);
+      await admin
+        .getByRole("button", {
+          name: `Change role for ${otherName}`,
+          exact: true,
+        })
+        .click();
+      await admin.getByLabel("Role", { exact: true }).selectOption("AGENT");
+      await admin.getByRole("button", { name: "Save role" }).click();
+      await expect(admin.getByRole("dialog")).toHaveCount(0);
+      await other.goto(`${base}/dashboard`);
+      await expect(
+        other.getByRole("heading", { name: "Support dashboard" }),
+      ).toBeVisible();
+      await admin
+        .getByRole("button", {
+          name: `Change role for ${otherName}`,
+          exact: true,
+        })
+        .click();
+      await admin.getByLabel("Role", { exact: true }).selectOption("EMPLOYEE");
+      await admin.getByRole("button", { name: "Save role" }).click();
+      await expect(admin.getByRole("dialog")).toHaveCount(0);
+      await other.reload();
+      await expect(other.getByRole("main").getByRole("alert")).toContainText(
+        "Access restricted",
+      );
+      await admin.screenshot({
+        path: resolve(evidencePath, "admin-users.png"),
+        fullPage: true,
+      });
+    });
+    await test.step("mobile navigation, keyboard dialog, logout and expired session handling", async () => {
+      await employee.setViewportSize({ width: 390, height: 844 });
+      await employee.goto(`${base}/tickets`);
+      await employee.getByRole("button", { name: "Open navigation" }).click();
+      await expect(employee.getByRole("dialog")).toBeVisible();
+      await employee.keyboard.press("Escape");
+      await expect(employee.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        employee.getByRole("link").filter({ hasText: title }),
+      ).toBeVisible();
+      await employee.screenshot({
+        path: resolve(evidencePath, "mobile-tickets.png"),
+        fullPage: true,
+      });
+      expect(
+        await employee.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      const priorToken = (await employeeContext.cookies()).find(
+        (c) => c.name === "deskflow_session",
+      )!.value;
+      await employee.getByRole("button", { name: "Open navigation" }).click();
+      await employee
+        .getByRole("button", { name: "Sign out", exact: true })
+        .click();
+      await expect(employee).toHaveURL(/\/login$/);
+      expect(
+        (await employeeContext.cookies()).some(
+          (c) => c.name === "deskflow_session",
+        ),
+      ).toBe(false);
+      await employee.goto(`${base}/tickets`);
+      await expect(employee).toHaveURL(/\/login$/);
+      const revoked = await employee.request.get(
+        "http://localhost:4000/api/users/me",
+        { headers: { Authorization: `Bearer ${priorToken}` } },
+      );
+      expect(revoked.status()).toBe(401);
+      const agentToken = (await agentContext.cookies()).find(
+        (c) => c.name === "deskflow_session",
+      )!.value;
+      await agent.request.post(`${base}/api/backend/auth/logout`, {
+        headers: { Origin: base, "X-DeskFlow-Request": "1" },
+      });
+      const [header, originalPayload] = agentToken.split(".");
+      const payload = JSON.parse(
+        Buffer.from(originalPayload, "base64url").toString(),
+      );
+      payload.jti = randomUUID();
+      payload.exp = Math.floor(Date.now() / 1000) - 60;
+      const unsigned = `${header}.${Buffer.from(JSON.stringify(payload)).toString("base64url")}`;
+      const expiredToken = `${unsigned}.${createHmac("sha256", credential("JWT_SECRET")).update(unsigned).digest("base64url")}`;
+      await agentContext.addCookies([
+        {
+          name: "deskflow_session",
+          value: expiredToken,
+          url: base,
+          httpOnly: true,
+          sameSite: "Strict",
+        },
+      ]);
+      await agent.reload();
+      await expect(agent).toHaveURL(/\/login\?expired=1$/);
+      await admin
+        .getByRole("button", { name: "Sign out", exact: true })
+        .click();
+      await expect(admin).toHaveURL(/\/login$/);
+    });
+    writeFileSync(
+      resolve(evidencePath, "browser-evidence.json"),
+      JSON.stringify(
+        {
+          verifiedAt: new Date().toISOString(),
+          browser: "Microsoft Edge (Playwright)",
+          ticketId,
+          otherTicketId,
+          mailpitId: mailId,
+          registeredEmployee: otherEmail,
+          scenarios: 7,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+  } finally {
+    for (const context of [
+      employeeContext,
+      agentContext,
+      adminContext,
+      otherContext,
+    ]) {
+      await context.request
+        .post(`${base}/api/backend/auth/logout`, {
+          headers: { Origin: base, "X-DeskFlow-Request": "1" },
+        })
+        .catch(() => undefined);
+      await context.close();
+    }
+  }
+});

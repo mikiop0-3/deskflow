@@ -1,0 +1,68 @@
+{
+  "frontendHealth": {
+    "status": "ok",
+    "frontend": "up"
+  },
+  "backendHealth": {
+    "status": "ok",
+    "api": "up",
+    "database": "up"
+  },
+  "services": [
+    {
+      "Service": "backend",
+      "ID": "cb195bb44227",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "frontend",
+      "ID": "78a92881f16e",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "mailpit",
+      "ID": "71959a839261",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "postgres",
+      "ID": "797d7caedd3b",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis",
+      "ID": "57d0ee28ac22",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "worker",
+      "ID": "e153d18f6ec0",
+      "State": "running",
+      "Health": "healthy"
+    }
+  ],
+  "persistentState": {
+    "counts": {
+      "users": 6,
+      "categories": 4,
+      "tickets": 8,
+      "comments": 6,
+      "history": 13,
+      "migrations": 1,
+      "notificationJobs": 5
+    },
+    "seedHashesVerified": true,
+    "digest": "a95a369c64162a8ac313a8e0d55cd769aaffa6130f251953f10d2ca63355a04c"
+  },
+  "mailpit": {
+    "ticketIdVerified": true,
+    "survivedNormalRestart": true,
+    "subject": "[DeskFlow] Assigned: VPN help from frontend mxfw4qgs",
+    "id": "3a3SvUFuoktVuBzAU4H7MO"
+  }
+}

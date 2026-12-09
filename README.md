@@ -1,13 +1,15 @@
-# DeskFlow - core API and assignment email
+# DeskFlow - full-stack help desk
 
-Stages 1-4 of the nine-page **DeskFlow Internship Project Assignment**. This npm
-workspace contains a NestJS API, a Next.js App Router shell, and the Docker
+Stages 1-5 of the nine-page **DeskFlow Internship Project Assignment**. This npm
+workspace contains a NestJS API, a connected Next.js App Router frontend, and the Docker
 infrastructure described on assignment pages 4–7.
 
 Authentication, role/ownership authorization, tickets, comments, history and dashboard
 counts are implemented. Swagger is at http://localhost:4000/api/docs.
 Assignment emails now run through BullMQ and the separate Nodemailer worker.
-Frontend feature pages remain later work; the home page is blank.
+The frontend at http://localhost:3000 supports all three roles, ticket workflows,
+comments/history, the support dashboard and Admin user management. See
+[frontend setup and security](docs/frontend.md).
 
 ## Prerequisites
 
@@ -62,21 +64,22 @@ docker compose down
 Equivalent npm scripts are `npm run up`, `npm run ps`, `npm run logs`, and
 `npm run down`. To follow one service: `npm run logs -- backend`.
 
-For an existing Step 3 installation, preserve `.env`, its credentials and volumes.
-Queue/sender defaults work with the existing Mailpit service; optional settings are
-documented in `.env.example`. Build only the changed backend and database tools:
+For an existing Step 4 installation, preserve `.env`, its credentials and volumes.
+`FRONTEND_URL` defaults to `http://localhost:3000`; Compose passes this to the frontend
+as `APP_ORIGIN` and to the backend for CORS. Update only the frontend:
 
 ```sh
-docker compose build backend migrate
-docker compose up --detach --no-build --wait backend worker
+docker compose build frontend
+docker compose up --detach --no-build --no-deps --wait frontend
 ```
 
-This reuses existing frontend, PostgreSQL, Redis and Mailpit images/containers.
-On a fresh clone, use the full startup command above.
+This preserves the existing backend, worker and data containers. On a fresh clone,
+use the full startup command above. Rebuild `migrate` when running container tests
+against an updated lockfile.
 
 | Service | Local address | Purpose |
 | --- | --- | --- |
-| Frontend | http://localhost:3000 | Blank App Router shell |
+| Frontend | http://localhost:3000 | Role-based support workspace |
 | Frontend readiness | http://localhost:3000/health | Frontend process status |
 | API readiness | http://localhost:4000/health | API and actual PostgreSQL query |
 | Mailpit | http://localhost:8025 | Assignment email inbox |
@@ -103,7 +106,9 @@ The API enqueues assignment emails in Redis after the ticket/history transaction
 commits. The separate BullMQ worker consumes `ticket-notifications` and sends mail
 through Mailpit with Nodemailer. Its private port 4001 checks the worker loop and
 live Redis connectivity, allowing SMTP outages to recover through job retries.
-Frontend API calls remain future work.
+The browser calls the same-origin Next.js BFF at `/api/backend/*`; Next uses the
+private `http://backend:4000` address and forwards the HttpOnly session as a Bearer
+token. No JWT is stored in localStorage or returned to browser JavaScript.
 
 The six running services and one-off migration job share a project-scoped,
 internal Docker bridge network. Service
@@ -183,6 +188,7 @@ npm ci
 npm run prisma:generate
 npm run typecheck
 npm test
+npm run test:frontend
 npm run build
 npm run docker:validate
 ```
@@ -230,6 +236,11 @@ permissions, validation, JWT/logout, role changes, history rollback, concurrency
 pagination and dashboard counts. Its Redis keys use a random namespace. Both are
 cleaned afterward; tests never flush Redis or reset the main database.
 
+Run `npm run test:ui` with the stack running for the real Playwright/Edge browser
+workflow. This uses the seed credentials from the ignored root `.env` and leaves
+demo data for inspection. See [frontend testing](docs/frontend.md) and
+[Step 5 verification](STEP5_VERIFICATION.md) for details and evidence.
+
 See [assignment notifications and recovery](docs/notifications.md),
 [Step 4 verification](STEP4_VERIFICATION.md), and [API usage and security](docs/api.md) and [Step 3 verification](STEP3_VERIFICATION.md).
 See [Step 2 verification](STEP2_VERIFICATION.md) for executed commands/results;
@@ -247,8 +258,9 @@ docker compose exec frontend id
 
 ## Next stage boundary
 
-Stop after Step 4. Assignment emails are implemented; frontend feature pages,
-dashboard UI, refresh tokens and other stretch goals remain future work.
+Stop after Step 5. The connected frontend and assignment notifications are implemented.
+Final submission work, refresh tokens, charts, dashboard caching and optional
+stretch goals have not been started.
 
 When an Agent/Admin assigns a ticket, inspect its history and the email in
 http://localhost:8025. The worker retries SMTP failures three times with exponential
@@ -259,11 +271,15 @@ for the post-commit enqueue crash window and possible duplicate SMTP delivery.
 
 ```text
 apps/backend/        Nest API, Prisma models/migrations/seed, worker and tests
-apps/frontend/       Next.js App Router shell and Dockerfile
+apps/frontend/       Connected App Router UI, BFF, frontend/browser tests and Dockerfile
 docs/database.md     Detailed Mermaid ERD and database design
+docs/frontend.md     Frontend routes, session security and testing
+docs/step5/          Browser screenshots and sanitized evidence
+scripts/verify-runtime-state.cjs Read-only seed/persistence digest check
 docker-compose.yml  Six running services plus migration/seed startup job
 .env.example        Documented local configuration template
 package-lock.json   Shared reproducible npm dependency graph
 VERIFICATION.md     Exact verification commands, results, and limitations
 STEP2_VERIFICATION.md Database stage changes, commands and verification
+STEP5_VERIFICATION.md Frontend changes, commands, browser evidence and limitations
 ```
