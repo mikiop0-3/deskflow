@@ -1,0 +1,48 @@
+
+> deskflow@0.1.0 test:docker
+> docker compose run --rm migrate npm test
+
+ Container deskflow-postgres-1  Running
+
+> @deskflow/backend@0.1.0 pretest
+> npm run prisma:generate
+
+
+> @deskflow/backend@0.1.0 prisma:generate
+> prisma generate
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 654ms
+
+
+> @deskflow/backend@0.1.0 test
+> npm run test:compile && node --test dist-test/test/health.e2e.test.js dist-test/test/seed-config.test.js dist-test/test/tickets.unit.test.js dist-test/test/notifications.unit.test.js
+
+
+> @deskflow/backend@0.1.0 test:compile
+> tsc -p tsconfig.test.json
+
+✔ GET /health returns 200 when the API can query the database (1039.091363ms)
+✔ GET /health returns a sanitized 503 when the database fails (54.471484ms)
+✔ GET /health returns 503 instead of waiting indefinitely for the database (2033.619818ms)
+[31m[Nest] 85  - [39m12/09/2026, 7:32:26 PM [31m  ERROR[39m [38;5;3m[Notifications] [39m[31m{"event":"assignment_email_enqueue_failed","historyId":"fb52b8d9-1b6f-4283-a034-d16f5f56c8cd"}[39m
+✔ email payload excludes auth fields, validates metadata and renders plaintext safely (9.769189ms)
+✔ unavailable queue returns a failure result without throwing or logging payload (6.834084ms)
+✔ assignment notification runs after commit; transaction rejection enqueues nothing (4.606578ms)
+✔ seed configuration requires all credentials and never includes a secret in errors (12.483417ms)
+✔ seed configuration normalizes email and rejects duplicates, weak and truncated passwords (2.981967ms)
+✔ ticket service denies employee mutations before opening a transaction (3.459418ms)
+✔ ticket service hides an inaccessible ticket and scopes lookup to owner (6.424002ms)
+✔ ticket service rejects nonexistent categories before creation (1.920231ms)
+✔ ticket service rejects skipped and backward transitions without writes (1.958406ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5785.870268

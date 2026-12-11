@@ -1,0 +1,51 @@
+{
+  "revision": "43629c86694bbc9386baf57f87a2175d6aff29c7",
+  "project": "deskflow-verify-step6-retry",
+  "elapsedSeconds": 349.88,
+  "withinTenMinutes": true,
+  "environment": "Separate local Git clone on the same Docker host; existing Docker cache available, new project volumes and credentials.",
+  "frontendPort": 3100,
+  "backendPort": 4100,
+  "mailpitPort": 8125,
+  "services": [
+    {
+      "Service": "backend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "frontend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "mailpit",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "postgres",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "worker",
+      "State": "running",
+      "Health": "healthy"
+    }
+  ],
+  "frontendHealth": {
+    "status": "ok",
+    "frontend": "up"
+  },
+  "backendHealth": {
+    "status": "ok",
+    "api": "up",
+    "database": "up"
+  }
+}

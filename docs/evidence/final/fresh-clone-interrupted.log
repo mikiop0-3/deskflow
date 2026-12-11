@@ -1,0 +1,318 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.72kB done
+#1 DONE 0.0s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.07kB 0.0s done
+#2 DONE 0.2s
+
+#3 [frontend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.20kB 0.1s done
+#3 DONE 0.2s
+
+#4 [frontend] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#4 DONE 13.4s
+
+#5 [frontend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 CACHED
+
+#6 [migrate internal] load metadata for docker.io/library/node:24-bookworm-slim
+#6 DONE 14.2s
+
+#7 [frontend base 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#7 resolve docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.1s done
+#7 sha256:c08859d11dfd17e559029f47b5a0ad7923e4985f56f0083439c7f935f97b72e8 0B / 449B 0.2s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 0B / 51.31MB 0.2s
+#7 sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 0B / 1.71MB 0.2s
+#7 ...
+
+#8 [worker internal] load build context
+#8 transferring context: 591.43kB 1.2s done
+#8 DONE 1.4s
+
+#9 [frontend internal] load build context
+#9 transferring context: 601.54kB 1.2s done
+#9 DONE 1.4s
+
+#7 [worker base 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#7 sha256:c08859d11dfd17e559029f47b5a0ad7923e4985f56f0083439c7f935f97b72e8 449B / 449B 0.4s done
+#7 sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635 0B / 3.31kB 0.2s
+#7 sha256:c08859d11dfd17e559029f47b5a0ad7923e4985f56f0083439c7f935f97b72e8 449B / 449B 0.4s done
+#7 sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635 3.31kB / 3.31kB 1.1s done
+#7 sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635 3.31kB / 3.31kB 1.1s done
+#7 extracting sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635
+#7 extracting sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635 0.2s done
+#7 extracting sha256:27e98448a7009784b903749e5ae4a750cb1f64475ede66e1e555a8a0d327e635 0.2s done
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 2.76MB / 51.31MB 1.8s
+#7 sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 1.05MB / 1.71MB 2.3s
+#7 sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 1.71MB / 1.71MB 3.2s
+#7 sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 1.71MB / 1.71MB 3.2s done
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 6.29MB / 51.31MB 4.1s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 9.44MB / 51.31MB 6.2s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 12.58MB / 51.31MB 8.3s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 15.73MB / 51.31MB 9.9s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 18.87MB / 51.31MB 11.7s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 22.02MB / 51.31MB 13.8s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 25.17MB / 51.31MB 16.0s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 28.31MB / 51.31MB 18.6s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 31.46MB / 51.31MB 20.4s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 34.60MB / 51.31MB 22.2s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 37.75MB / 51.31MB 24.4s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 40.89MB / 51.31MB 26.4s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 44.04MB / 51.31MB 28.2s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 47.19MB / 51.31MB 30.6s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 50.33MB / 51.31MB 32.8s
+#7 sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 51.31MB / 51.31MB 33.5s done
+#7 extracting sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f
+#7 extracting sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 6.6s done
+#7 extracting sha256:230619265295a29a96298bdf5c900d1ea44b30f47596d221fcd948c53f1ee03f 6.6s done
+#7 extracting sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4
+#7 extracting sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 0.2s done
+#7 extracting sha256:b54500babeb9eebe5d49d713ab0a60d09103909079fbd2c51458c5ac00a302e4 0.2s done
+#7 extracting sha256:c08859d11dfd17e559029f47b5a0ad7923e4985f56f0083439c7f935f97b72e8 0.1s done
+#7 DONE 41.4s
+
+#10 [backend base 2/3] WORKDIR /app
+#10 DONE 0.4s
+
+#11 [backend base 3/3] RUN apt-get update     && apt-get install -y --no-install-recommends openssl ca-certificates     && rm -rf /var/lib/apt/lists/*
+#11 ...
+
+#12 [frontend deps 1/4] COPY package.json package-lock.json ./
+#12 DONE 0.2s
+
+#13 [frontend deps 2/4] COPY apps/backend/package.json ./apps/backend/package.json
+#13 DONE 0.1s
+
+#11 [backend base 3/3] RUN apt-get update     && apt-get install -y --no-install-recommends openssl ca-certificates     && rm -rf /var/lib/apt/lists/*
+#11 ...
+
+#14 [frontend deps 3/4] COPY apps/frontend/package.json ./apps/frontend/package.json
+#14 DONE 0.2s
+
+#15 [frontend deps 4/4] RUN npm ci --workspace @deskflow/frontend --include-workspace-root
+#15 ...
+
+#11 [backend base 3/3] RUN apt-get update     && apt-get install -y --no-install-recommends openssl ca-certificates     && rm -rf /var/lib/apt/lists/*
+#11 4.148 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#11 4.528 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#11 4.669 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#11 4.825 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#11 10.59 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#11 10.59 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [391 kB]
+#11 14.64 Fetched 9429 kB in 11s (866 kB/s)
+#11 14.64 Reading package lists...
+#11 18.15 Reading package lists...
+#11 22.71 Building dependency tree...
+#11 23.70 Reading state information...
+#11 25.09 The following additional packages will be installed:
+#11 25.09   libssl3
+#11 25.50 The following NEW packages will be installed:
+#11 25.51   ca-certificates libssl3 openssl
+#11 35.95 0 upgraded, 3 newly installed, 0 to remove and 16 not upgraded.
+#11 35.95 Need to get 3643 kB of archives.
+#11 35.95 After this operation, 8955 kB of additional disk space will be used.
+#11 35.95 Ign:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2
+#11 36.15 Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 openssl amd64 3.0.22-1~deb12u2 [1442 kB]
+#11 93.51 Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+#11 102.1 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#11 125.5 debconf: delaying package configuration, since apt-utils is not installed
+#11 125.6 Fetched 3643 kB in 1min 38s (37.0 kB/s)
+#11 125.9 Selecting previously unselected package libssl3:amd64.
+#11 125.9 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6096 files and directories currently installed.)
+#11 126.1 Preparing to unpack .../libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#11 126.1 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#11 126.8 Selecting previously unselected package openssl.
+#11 126.8 Preparing to unpack .../openssl_3.0.22-1~deb12u2_amd64.deb ...
+#11 126.8 Unpacking openssl (3.0.22-1~deb12u2) ...
+#11 127.4 Selecting previously unselected package ca-certificates.
+#11 127.4 Preparing to unpack .../ca-certificates_20250419~deb12u2_all.deb ...
+#11 127.4 Unpacking ca-certificates (20250419~deb12u2) ...
+#11 127.7 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#11 127.8 Setting up openssl (3.0.22-1~deb12u2) ...
+#11 127.9 Setting up ca-certificates (20250419~deb12u2) ...
+#11 128.4 debconf: unable to initialize frontend: Dialog
+#11 128.4 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#11 128.4 debconf: falling back to frontend: Readline
+#11 128.4 debconf: unable to initialize frontend: Readline
+#11 128.4 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+#11 128.4 debconf: falling back to frontend: Teletype
+#11 131.4 Updating certificates in /etc/ssl/certs...
+#11 135.9 148 added, 0 removed; done.
+#11 136.1 Processing triggers for libc-bin (2.36-9+deb12u14) ...
+#11 136.3 Processing triggers for ca-certificates (20250419~deb12u2) ...
+#11 136.4 Updating certificates in /etc/ssl/certs...
+#11 139.0 0 added, 0 removed; done.
+#11 139.0 Running hooks in /etc/ca-certificates/update.d...
+#11 139.0 done.
+#11 ...
+
+#15 [frontend deps 4/4] RUN npm ci --workspace @deskflow/frontend --include-workspace-root
+#15 138.6
+#15 138.6 added 416 packages, and audited 424 packages in 2m
+#15 138.6
+#15 138.6 40 packages are looking for funding
+#15 138.6   run `npm fund` for details
+#15 138.6
+#15 138.6 found 0 vulnerabilities
+#15 138.7 npm notice
+#15 138.7 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#15 138.7 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#15 138.7 npm notice To update run: npm install -g npm@12.2.3
+#15 138.7 npm notice
+#15 ...
+
+#11 [backend base 3/3] RUN apt-get update     && apt-get install -y --no-install-recommends openssl ca-certificates     && rm -rf /var/lib/apt/lists/*
+#11 DONE 140.1s
+
+#16 [backend deps 1/4] COPY package.json package-lock.json ./
+#16 DONE 0.5s
+
+#17 [backend deps 2/4] COPY apps/backend/package.json ./apps/backend/package.json
+#17 DONE 0.2s
+
+#18 [backend deps 3/4] COPY apps/frontend/package.json ./apps/frontend/package.json
+#18 DONE 0.2s
+
+#19 [backend deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#19 ...
+
+#15 [frontend deps 4/4] RUN npm ci --workspace @deskflow/frontend --include-workspace-root
+#15 DONE 141.6s
+
+#20 [frontend build 1/2] COPY apps/frontend ./apps/frontend
+#20 DONE 1.8s
+
+#21 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#21 ...
+
+#22 [frontend build 2/2] RUN npm run build --workspace @deskflow/frontend
+#22 1.352
+#22 1.352 > @deskflow/frontend@0.1.0 build
+#22 1.352 > next build
+#22 1.352
+#22 2.963 ▲ Next.js 16.5.0 (Turbopack)
+#22 3.074 ✓ Running next.config.mjs took 108ms
+#22 3.492
+#22 3.587   Creating an optimized production build ...
+#22 ...
+
+#21 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#21 23.60 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#21 ...
+
+#19 [backend deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#19 27.03 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#19 ...
+
+#22 [frontend build 2/2] RUN npm run build --workspace @deskflow/frontend
+#22 40.85 ✓ Compiled successfully in 37.3s
+#22 40.89   Running TypeScript ...
+#22 99.47   Finished TypeScript in 59s ...
+#22 99.75   Collecting page data using 11 workers ...
+#22 ...
+
+#21 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#21 9956.6 npm error code ECONNRESET
+#21 9956.6 npm error network aborted
+#21 9956.6 npm error network This is a problem related to network connectivity.
+#21 9956.6 npm error network In most cases you are behind a proxy or have bad network settings.
+#21 9956.6 npm error network
+#21 9956.6 npm error network If you are behind a proxy, please make sure that the 'proxy' config is set properly.  See: 'npm help config'
+#21 9956.6 npm notice
+#21 9956.6 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#21 9956.6 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#21 9956.6 npm notice To update run: npm install -g npm@12.2.3
+#21 9956.6 npm notice
+#21 9956.6 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-09T19_34_51_895Z-debug-0.log
+#21 ERROR: process "/bin/sh -c npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force" did not complete successfully: exit code: 1
+
+#19 [backend deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#19 ...
+
+#21 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#21 ERROR: process "/bin/sh -c npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force" did not complete successfully: exit code: 1
+
+#19 [worker deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#19 ...
+
+#22 [frontend build 2/2] RUN npm run build --workspace @deskflow/frontend
+#22 9955.1   Generating static pages using 11 workers (0/9) ...
+#22 9956.0   Generating static pages using 11 workers (2/9)
+#22 9956.1   Generating static pages using 11 workers (4/9)
+#22 9956.3   Generating static pages using 11 workers (6/9)
+#22 9956.4 ✓ Generating static pages using 11 workers (9/9) in 1234ms
+#22 9956.4   Finalizing page optimization ...
+#22 9957.4
+#22 9957.4 Route (app)
+#22 9957.4 ┌ ○ /
+#22 9957.4 ├ ○ /_not-found
+#22 9957.4 ├ ƒ /api/backend/[...path]
+#22 9957.4 ├ ƒ /dashboard
+#22 9957.4 ├ ƒ /health
+#22 9957.4 ├ ○ /login
+#22 9957.4 ├ ○ /register
+#22 9957.4 ├ ƒ /tickets
+#22 9957.4 ├ ƒ /tickets/[id]
+#22 9957.4 ├ ƒ /tickets/new
+#22 9957.4 └ ƒ /users
+#22 9957.4
+#22 9957.4
+#22 9957.4 ○  (Static)   prerendered as static content
+#22 9957.4 ƒ  (Dynamic)  server-rendered on demand
+#22 9957.4
+#22 CANCELED
+
+#19 [worker deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#19 CANCELED
+------
+ > [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force:
+9956.6 npm error network This is a problem related to network connectivity.
+9956.6 npm error network In most cases you are behind a proxy or have bad network settings.
+9956.6 npm error network
+9956.6 npm error network If you are behind a proxy, please make sure that the 'proxy' config is set properly.  See: 'npm help config'
+9956.6 npm notice
+9956.6 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+9956.6 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+9956.6 npm notice To update run: npm install -g npm@12.2.3
+9956.6 npm notice
+9956.6 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-09T19_34_51_895Z-debug-0.log
+------
+Dockerfile:32
+
+--------------------
+
+  31 |     COPY apps/frontend/package.json ./apps/frontend/package.json
+
+  32 | >>> RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root \
+
+  33 | >>>     && npm cache clean --force
+
+  34 |
+
+--------------------
+
+target worker: failed to solve: process "/bin/sh -c npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force" did not complete successfully: exit code: 1

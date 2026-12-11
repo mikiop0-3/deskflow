@@ -1,0 +1,448 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.82kB done
+#1 DONE 0.0s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 2.07kB 0.1s done
+#2 DONE 0.2s
+
+#3 [frontend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.20kB 0.1s done
+#3 DONE 0.2s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 DONE 0.2s
+
+#4 [frontend] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#4 DONE 13.5s
+
+#5 [backend] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 CACHED
+
+#6 [migrate internal] load metadata for docker.io/library/node:24-bookworm-slim
+#6 DONE 1.1s
+
+#7 [frontend internal] load build context
+#7 DONE 0.0s
+
+#8 [backend internal] load build context
+#8 DONE 0.0s
+
+#9 [frontend base 1/2] FROM docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#9 resolve docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.1s done
+#9 resolve docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.1s done
+#9 DONE 0.1s
+
+#10 [backend base 2/2] WORKDIR /app
+#10 CACHED
+
+#11 [backend base 3/3] RUN apt-get update     && apt-get install -y --no-install-recommends openssl ca-certificates     && rm -rf /var/lib/apt/lists/*
+#11 CACHED
+
+#8 [worker internal] load build context
+#8 transferring context: 24B 0.0s
+#8 transferring context: 591.43kB 0.7s done
+#8 DONE 0.8s
+
+#7 [frontend internal] load build context
+#7 transferring context: 601.54kB 0.7s done
+#7 DONE 0.8s
+
+#12 [frontend deps 4/4] RUN npm ci --workspace @deskflow/frontend --include-workspace-root
+#12 CACHED
+
+#13 [frontend deps 1/4] COPY package.json package-lock.json ./
+#13 CACHED
+
+#14 [frontend deps 2/4] COPY apps/backend/package.json ./apps/backend/package.json
+#14 CACHED
+
+#15 [frontend deps 3/4] COPY apps/frontend/package.json ./apps/frontend/package.json
+#15 CACHED
+
+#16 [frontend build 1/2] COPY apps/frontend ./apps/frontend
+#16 CACHED
+
+#17 [worker deps 1/4] COPY package.json package-lock.json ./
+#17 CACHED
+
+#18 [worker deps 2/4] COPY apps/backend/package.json ./apps/backend/package.json
+#18 CACHED
+
+#19 [migrate deps 3/4] COPY apps/frontend/package.json ./apps/frontend/package.json
+#19 CACHED
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#21 [frontend build 2/2] RUN npm run build --workspace @deskflow/frontend
+#21 3.292
+#21 3.292 > @deskflow/frontend@0.1.0 build
+#21 3.292 > next build
+#21 3.292
+#21 7.552 ▲ Next.js 16.5.0 (Turbopack)
+#21 7.883 ✓ Running next.config.mjs took 321ms
+#21 8.393
+#21 8.532   Creating an optimized production build ...
+#21 ...
+
+#22 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 21.58 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#22 ...
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 26.84 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#20 ...
+
+#21 [frontend build 2/2] RUN npm run build --workspace @deskflow/frontend
+#21 30.79 ✓ Compiled successfully in 22.2s
+#21 30.81   Running TypeScript ...
+#21 49.84   Finished TypeScript in 19.0s ...
+#21 49.86   Collecting page data using 11 workers ...
+#21 51.64   Generating static pages using 11 workers (0/9) ...
+#21 52.16   Generating static pages using 11 workers (2/9)
+#21 52.50   Generating static pages using 11 workers (4/9)
+#21 52.82   Generating static pages using 11 workers (6/9)
+#21 52.94 ✓ Generating static pages using 11 workers (9/9) in 1299ms
+#21 52.97   Finalizing page optimization ...
+#21 54.22
+#21 54.23 Route (app)
+#21 54.23 ┌ ○ /
+#21 54.23 ├ ○ /_not-found
+#21 54.23 ├ ƒ /api/backend/[...path]
+#21 54.23 ├ ƒ /dashboard
+#21 54.23 ├ ƒ /health
+#21 54.23 ├ ○ /login
+#21 54.23 ├ ○ /register
+#21 54.23 ├ ƒ /tickets
+#21 54.23 ├ ƒ /tickets/[id]
+#21 54.23 ├ ƒ /tickets/new
+#21 54.23 └ ƒ /users
+#21 54.23
+#21 54.23
+#21 54.23 ○  (Static)   prerendered as static content
+#21 54.23 ƒ  (Dynamic)  server-rendered on demand
+#21 54.23
+#21 DONE 55.4s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#23 [frontend runtime 1/3] COPY --from=build --chown=node:node /app/apps/frontend/.next/standalone ./
+#23 DONE 2.7s
+
+#22 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 ...
+
+#24 [frontend runtime 2/3] COPY --from=build --chown=node:node /app/apps/frontend/.next/static ./apps/frontend/.next/static
+#24 DONE 0.4s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#25 [frontend runtime 3/3] COPY --from=build --chown=node:node /app/apps/frontend/public ./apps/frontend/public
+#25 DONE 0.2s
+
+#22 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 ...
+
+#26 [frontend] exporting to image
+#26 exporting layers
+#26 exporting layers 4.7s done
+#26 exporting manifest sha256:4688ac27f5d7a0c9c14b9bb439957bb5151cdf67a70b241396683707517759fc 0.1s done
+#26 exporting config sha256:19b11b61721afd606e2b514b297036f218c2d1232f7404009854baa55a749069 0.1s done
+#26 exporting attestation manifest sha256:3d83285d1611b11600dcd3dd22f65aef91c5b67e8f2d46c703c37fbd3ff92809 0.1s done
+#26 exporting manifest list sha256:d515dad558770f9318cc3ee12f366fa217f51e6fdf95028f3c1e7ff78a19e668
+#26 exporting manifest list sha256:d515dad558770f9318cc3ee12f366fa217f51e6fdf95028f3c1e7ff78a19e668 0.1s done
+#26 naming to docker.io/library/deskflow-frontend:deskflow-verify-step6-retry 0.0s done
+#26 unpacking to docker.io/library/deskflow-frontend:deskflow-verify-step6-retry
+#26 unpacking to docker.io/library/deskflow-frontend:deskflow-verify-step6-retry 1.7s done
+#26 DONE 6.9s
+
+#22 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 ...
+
+#27 [frontend] resolving provenance for metadata file
+#27 DONE 0.1s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#22 [backend production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 77.67
+#22 77.67 added 171 packages, and audited 173 packages in 1m
+#22 77.67
+#22 77.67 49 packages are looking for funding
+#22 77.67   run `npm fund` for details
+#22 77.67
+#22 77.67 found 0 vulnerabilities
+#22 77.68 npm notice
+#22 77.68 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#22 77.68 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#22 77.68 npm notice To update run: npm install -g npm@12.2.3
+#22 77.68 npm notice
+#22 78.17 npm warn using --force Recommended protections disabled.
+#22 DONE 79.5s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#22 [worker production-deps 4/4] RUN npm ci --omit=dev --omit=optional --ignore-scripts --workspace @deskflow/backend --include-workspace-root     && npm cache clean --force
+#22 DONE 79.5s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#28 [worker runtime 1/4] COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
+#28 DONE 6.8s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#28 [worker runtime 1/4] COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
+#28 DONE 6.8s
+
+#29 [backend runtime 2/4] COPY --from=production-deps --chown=node:node /app/apps/backend/package.json ./apps/backend/package.json
+#29 DONE 0.3s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#29 [worker runtime 2/4] COPY --from=production-deps --chown=node:node /app/apps/backend/package.json ./apps/backend/package.json
+#29 DONE 0.3s
+
+#30 [worker runtime 3/4] COPY --from=production-deps --chown=node:node /app/package.json ./package.json
+#30 DONE 0.3s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 ...
+
+#30 [backend runtime 3/4] COPY --from=production-deps --chown=node:node /app/package.json ./package.json
+#30 DONE 0.3s
+
+#20 [migrate deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 129.3
+#20 129.3 added 316 packages, and audited 318 packages in 2m
+#20 129.3
+#20 129.3 66 packages are looking for funding
+#20 129.3   run `npm fund` for details
+#20 129.3
+#20 129.3 found 0 vulnerabilities
+#20 129.3 npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+#20 129.3 npm warn install-scripts   @prisma/engines@7.10.1 (postinstall: node scripts/postinstall.js)
+#20 129.3 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#20 129.3 npm warn install-scripts   msgpackr-extract@3.0.7 (install: node-gyp-build-optional-packages)
+#20 129.3 npm warn install-scripts   prisma@7.10.1 (preinstall: node scripts/preinstall-entry.js)
+#20 129.3 npm warn install-scripts
+#20 129.3 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#20 129.3 npm notice
+#20 129.3 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#20 129.3 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#20 129.3 npm notice To update run: npm install -g npm@12.2.3
+#20 129.3 npm notice
+#20 DONE 129.9s
+
+#20 [backend deps 4/4] RUN npm ci --workspace @deskflow/backend --include-workspace-root
+#20 DONE 129.9s
+
+#31 [backend build 1/2] COPY apps/backend ./apps/backend
+#31 DONE 0.7s
+
+#31 [backend build 1/2] COPY apps/backend ./apps/backend
+#31 DONE 0.7s
+
+#32 [backend build 2/2] RUN npm run build --workspace @deskflow/backend
+#32 2.261
+#32 2.261 > @deskflow/backend@0.1.0 prebuild
+#32 2.261 > npm run prisma:generate
+#32 2.261
+#32 2.647
+#32 2.647 > @deskflow/backend@0.1.0 prisma:generate
+#32 2.647 > prisma generate
+#32 2.647
+#32 5.751 Loaded Prisma config from prisma.config.ts.
+#32 5.751
+#32 6.185 Prisma schema loaded from prisma/schema.prisma.
+#32 6.690
+#32 6.690 ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 322ms
+#32 6.690
+#32 6.765
+#32 6.765 > @deskflow/backend@0.1.0 build
+#32 6.765 > tsc -p tsconfig.build.json
+#32 6.765
+#32 DONE 13.3s
+
+#32 [worker build 2/2] RUN npm run build --workspace @deskflow/backend
+#32 DONE 13.3s
+
+#33 [migrate db-tools 1/2] RUN npm run build:tools --workspace @deskflow/backend     && npm run test:compile --workspace @deskflow/backend     && chown -R node:node /app/apps/backend
+#33 ...
+
+#34 [backend runtime 4/4] COPY --from=build --chown=node:node /app/apps/backend/dist ./apps/backend/dist
+#34 DONE 0.3s
+
+#34 [worker runtime 4/4] COPY --from=build --chown=node:node /app/apps/backend/dist ./apps/backend/dist
+#34 DONE 0.3s
+
+#35 [worker] exporting to image
+#35 exporting layers
+#35 ...
+
+#33 [migrate db-tools 1/2] RUN npm run build:tools --workspace @deskflow/backend     && npm run test:compile --workspace @deskflow/backend     && chown -R node:node /app/apps/backend
+#33 1.368
+#33 1.368 > @deskflow/backend@0.1.0 build:tools
+#33 1.368 > npm run prisma:generate && tsc -p tsconfig.tools.json
+#33 1.368
+#33 1.827
+#33 1.827 > @deskflow/backend@0.1.0 prisma:generate
+#33 1.827 > prisma generate
+#33 1.827
+#33 4.678 Loaded Prisma config from prisma.config.ts.
+#33 4.678
+#33 5.159 Prisma schema loaded from prisma/schema.prisma.
+#33 5.595
+#33 5.595 ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 266ms
+#33 5.595
+#33 ...
+
+#36 [backend] exporting to image
+#36 ...
+
+#33 [migrate db-tools 1/2] RUN npm run build:tools --workspace @deskflow/backend     && npm run test:compile --workspace @deskflow/backend     && chown -R node:node /app/apps/backend
+#33 10.91
+#33 10.91 > @deskflow/backend@0.1.0 test:compile
+#33 10.91 > tsc -p tsconfig.test.json
+#33 10.91
+#33 DONE 21.1s
+
+#36 [backend] exporting to image
+#36 ...
+
+#37 [migrate db-tools 2/2] WORKDIR /app/apps/backend
+#37 DONE 0.1s
+
+#38 [migrate] exporting to image
+#38 exporting layers
+#38 ...
+
+#36 [backend] exporting to image
+#36 exporting layers 23.8s done
+#36 exporting manifest sha256:1b06e1192d15c1d5a6da760ed359a31787bd8e8553834f795eecff6f6b04aa62 0.1s done
+#36 exporting config sha256:1ff6ec9e2eff42a3a5fd40240d0416df8f811c46ec53c5f5daec808e38f7b599 1.4s done
+#36 exporting attestation manifest sha256:fb18880c33de0cb8a2c7fd330f33fe03e58dcfa899e16b71131f9ec384142a2b
+#36 exporting attestation manifest sha256:fb18880c33de0cb8a2c7fd330f33fe03e58dcfa899e16b71131f9ec384142a2b 1.1s done
+#36 exporting manifest list sha256:a5d95de511707bec9a548ec09b66a0a2a51cbfd227d38287158fd9649e1fe6dc
+#36 exporting manifest list sha256:a5d95de511707bec9a548ec09b66a0a2a51cbfd227d38287158fd9649e1fe6dc 0.2s done
+#36 naming to docker.io/library/deskflow-backend:deskflow-verify-step6-retry 0.0s done
+#36 unpacking to docker.io/library/deskflow-backend:deskflow-verify-step6-retry
+#36 ...
+
+#35 [worker] exporting to image
+#35 exporting layers 23.8s done
+#35 exporting manifest sha256:3d1e714f146930d06f24b0dd34bd82c18998b1dc16ffefae18a034122b5b8c67 0.1s done
+#35 exporting config sha256:af7c65aa107a240c96eae5c8bb58335fd2063266a0b18e6c38efc2d1db3bc21f 1.0s done
+#35 exporting attestation manifest sha256:63a13bb123c3902980f0657ea9961ed63146659d9c61bd9607fefd823943dc91 1.0s done
+#35 exporting manifest list sha256:ee4902644c8ba4c7ac1a9272fbfe41fd11b495aa51d28f1c4ed767c052a83b18 0.5s done
+#35 naming to docker.io/library/deskflow-backend:deskflow-verify-step6-retry 0.1s done
+#35 unpacking to docker.io/library/deskflow-backend:deskflow-verify-step6-retry 18.1s done
+#35 DONE 45.2s
+
+#36 [backend] exporting to image
+#36 unpacking to docker.io/library/deskflow-backend:deskflow-verify-step6-retry 18.1s done
+#36 DONE 45.4s
+
+#38 [migrate] exporting to image
+#38 ...
+
+#39 [worker] resolving provenance for metadata file
+#39 DONE 0.3s
+
+#40 [backend] resolving provenance for metadata file
+#40 DONE 0.1s
+
+#38 [migrate] exporting to image
+#38 exporting layers 77.5s done
+#38 exporting manifest sha256:c7a59eeacc1135a9370f0a306710f0e67a7d51c66a5e627bcf3fe9dc9ff8030b 0.0s done
+#38 exporting config sha256:f7fc212834bdbb5e9c7d17a6d77407c1674af065f80c60b11742e0c759fe29b5 0.0s done
+#38 exporting attestation manifest sha256:0c18e416bf136a6da6f84c4b2be3dd85846991ad463b203b0705eeefe11a6676
+#38 exporting attestation manifest sha256:0c18e416bf136a6da6f84c4b2be3dd85846991ad463b203b0705eeefe11a6676 0.1s done
+#38 exporting manifest list sha256:46c990d72593b147a9479388d7fb65a8dfc647c3e77263007ee5a7f8559c0862 0.0s done
+#38 naming to docker.io/library/deskflow-db-tools:deskflow-verify-step6-retry
+#38 naming to docker.io/library/deskflow-db-tools:deskflow-verify-step6-retry done
+#38 unpacking to docker.io/library/deskflow-db-tools:deskflow-verify-step6-retry
+#38 unpacking to docker.io/library/deskflow-db-tools:deskflow-verify-step6-retry 30.1s done
+#38 DONE 108.1s
+
+#41 [migrate] resolving provenance for metadata file
+#41 DONE 0.1s
+ deskflow-db-tools:deskflow-verify-step6-retry  Built
+ deskflow-backend:deskflow-verify-step6-retry  Built
+ deskflow-frontend:deskflow-verify-step6-retry  Built
+ deskflow-backend:deskflow-verify-step6-retry  Built
+ Network deskflow-verify-step6-retry_deskflow  Creating
+ Network deskflow-verify-step6-retry_deskflow  Created
+ Network deskflow-verify-step6-retry_edge  Creating
+ Network deskflow-verify-step6-retry_edge  Created
+ Volume deskflow-verify-step6-retry_redis_data  Creating
+ Volume deskflow-verify-step6-retry_redis_data  Created
+ Volume deskflow-verify-step6-retry_postgres_data  Creating
+ Volume deskflow-verify-step6-retry_postgres_data  Created
+ Container deskflow-verify-step6-retry-mailpit-1  Creating
+ Container deskflow-verify-step6-retry-redis-1  Creating
+ Container deskflow-verify-step6-retry-postgres-1  Creating
+ Container deskflow-verify-step6-retry-mailpit-1  Created
+ Container deskflow-verify-step6-retry-redis-1  Created
+ Container deskflow-verify-step6-retry-worker-1  Creating
+ Container deskflow-verify-step6-retry-postgres-1  Created
+ Container deskflow-verify-step6-retry-migrate-1  Creating
+ Container deskflow-verify-step6-retry-worker-1  Created
+ Container deskflow-verify-step6-retry-migrate-1  Created
+ Container deskflow-verify-step6-retry-backend-1  Creating
+ Container deskflow-verify-step6-retry-backend-1  Created
+ Container deskflow-verify-step6-retry-frontend-1  Creating
+ Container deskflow-verify-step6-retry-frontend-1  Created
+ Container deskflow-verify-step6-retry-mailpit-1  Starting
+ Container deskflow-verify-step6-retry-redis-1  Starting
+ Container deskflow-verify-step6-retry-postgres-1  Starting
+ Container deskflow-verify-step6-retry-redis-1  Started
+ Container deskflow-verify-step6-retry-postgres-1  Started
+ Container deskflow-verify-step6-retry-postgres-1  Waiting
+ Container deskflow-verify-step6-retry-mailpit-1  Started
+ Container deskflow-verify-step6-retry-redis-1  Waiting
+ Container deskflow-verify-step6-retry-mailpit-1  Waiting
+ Container deskflow-verify-step6-retry-mailpit-1  Healthy
+ Container deskflow-verify-step6-retry-redis-1  Healthy
+ Container deskflow-verify-step6-retry-worker-1  Starting
+ Container deskflow-verify-step6-retry-worker-1  Started
+ Container deskflow-verify-step6-retry-postgres-1  Healthy
+ Container deskflow-verify-step6-retry-migrate-1  Starting
+ Container deskflow-verify-step6-retry-migrate-1  Started
+ Container deskflow-verify-step6-retry-postgres-1  Waiting
+ Container deskflow-verify-step6-retry-redis-1  Waiting
+ Container deskflow-verify-step6-retry-migrate-1  Waiting
+ Container deskflow-verify-step6-retry-postgres-1  Healthy
+ Container deskflow-verify-step6-retry-redis-1  Healthy
+ Container deskflow-verify-step6-retry-migrate-1  Exited
+ Container deskflow-verify-step6-retry-backend-1  Starting
+ Container deskflow-verify-step6-retry-backend-1  Started
+ Container deskflow-verify-step6-retry-backend-1  Waiting
+ Container deskflow-verify-step6-retry-backend-1  Healthy
+ Container deskflow-verify-step6-retry-frontend-1  Starting
+ Container deskflow-verify-step6-retry-frontend-1  Started
+ Container deskflow-verify-step6-retry-mailpit-1  Waiting
+ Container deskflow-verify-step6-retry-migrate-1  Waiting
+ Container deskflow-verify-step6-retry-frontend-1  Waiting
+ Container deskflow-verify-step6-retry-backend-1  Waiting
+ Container deskflow-verify-step6-retry-worker-1  Waiting
+ Container deskflow-verify-step6-retry-postgres-1  Waiting
+ Container deskflow-verify-step6-retry-redis-1  Waiting
+ Container deskflow-verify-step6-retry-worker-1  Healthy
+ Container deskflow-verify-step6-retry-postgres-1  Healthy
+ Container deskflow-verify-step6-retry-migrate-1  Exited
+ Container deskflow-verify-step6-retry-mailpit-1  Healthy
+ Container deskflow-verify-step6-retry-backend-1  Healthy
+ Container deskflow-verify-step6-retry-redis-1  Healthy
+ Container deskflow-verify-step6-retry-frontend-1  Healthy

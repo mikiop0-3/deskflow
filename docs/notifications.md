@@ -3,7 +3,8 @@
 The existing API produces BullMQ jobs in Redis. The separate worker uses the same
 backend image and runs `node apps/backend/dist/worker.js`; Nodemailer sends through
 Mailpit. There are still six running Compose services, plus the one-off migration
-job. No frontend work or status/comment email notifications are included.
+job. The connected frontend uses this workflow; status/comment email notifications
+remain outside the core assignment.
 
 ## Assignment transaction and queue
 

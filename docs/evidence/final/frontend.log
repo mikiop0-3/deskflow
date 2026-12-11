@@ -1,0 +1,16 @@
+
+> deskflow@0.1.0 test:frontend
+> npm run test --workspace @deskflow/frontend
+
+
+> @deskflow/frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 <project>/apps/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  22:35:40
+   Duration  36.43s (import 44%, environment 30%, setup 16%, tests 8%, transform 2%)

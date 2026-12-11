@@ -117,3 +117,13 @@ final browser demonstration uses real services.
 
 See [Step 5 verification](../STEP5_VERIFICATION.md) for executed checks and evidence.
 No charting, refresh tokens, dashboard caching or optional stretch goals are added.
+
+## Final audit browser configuration
+
+The runner supports `UI_BASE_URL`, `UI_API_URL`, `UI_MAILPIT_URL`, `UI_ENV_FILE` and
+`UI_EVIDENCE_DIR`. These are test-runner settings, not public application variables.
+They let the same real workflow exercise an isolated clone without changing the
+application. The defaults still use the original local ports/root `.env` and
+`docs/step5`. Set `UI_EVIDENCE_DIR=../../docs/evidence/final/browser` when running a
+new final audit so prior stage evidence is preserved. Paths resolve from
+`apps/frontend`, the npm workspace test working directory.

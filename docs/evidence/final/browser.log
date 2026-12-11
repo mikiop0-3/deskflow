@@ -1,0 +1,16 @@
+
+> deskflow@0.1.0 test:ui
+> npm run test:e2e --workspace @deskflow/frontend
+
+
+> @deskflow/frontend@0.1.0 test:e2e
+> playwright test
+
+
+Running 1 test using 1 worker
+
+(node:14644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\workflow.spec.ts:7:1 › real browser: employee, agent, admin, email and permission workflows (33.5s)
+
+  1 passed (38.2s)

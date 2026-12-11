@@ -1,0 +1,9 @@
+{
+  "project": "deskflow-verify-step6-retry",
+  "checkedVolumeNames": [
+    "deskflow-verify-step6-retry_postgres_data",
+    "deskflow-verify-step6-retry_redis_data"
+  ],
+  "isolatedVolumesRemoved": true,
+  "developmentVolumePresent": true
+}

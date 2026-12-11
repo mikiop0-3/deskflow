@@ -1,0 +1,34 @@
+migrate-1  |
+migrate-1  | > @deskflow/backend@0.1.0 db:setup
+migrate-1  | > npm run prisma:migrate:deploy && npm run seed
+migrate-1  |
+migrate-1  |
+migrate-1  | > @deskflow/backend@0.1.0 prisma:migrate:deploy
+migrate-1  | > prisma migrate deploy
+migrate-1  |
+migrate-1  | Loaded Prisma config from prisma.config.ts.
+migrate-1  |
+migrate-1  | Prisma schema loaded from prisma/schema.prisma.
+migrate-1  | Datasource "db": PostgreSQL database "deskflow", schema "public" at "postgres:5432"
+migrate-1  |
+migrate-1  | 1 migration found in prisma/migrations
+migrate-1  |
+migrate-1  | Applying migration `20261207000000_initial_schema`
+migrate-1  |
+migrate-1  | The following migration(s) have been applied:
+migrate-1  |
+migrate-1  | migrations/
+migrate-1  |   └─ 20261207000000_initial_schema/
+migrate-1  |     └─ migration.sql
+migrate-1  |
+migrate-1  | All migrations have been successfully applied.
+migrate-1  |
+migrate-1  | > @deskflow/backend@0.1.0 seed
+migrate-1  | > prisma db seed
+migrate-1  |
+migrate-1  | Loaded Prisma config from prisma.config.ts.
+migrate-1  |
+migrate-1  | Running seed command `node dist-tools/prisma/seed.js` ...
+migrate-1  | Seed complete: four fixed categories and one account per role are present.
+migrate-1  |
+migrate-1  | 🌱  The seed command has been executed.

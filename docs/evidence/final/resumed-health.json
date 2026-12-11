@@ -1,0 +1,50 @@
+{
+  "backend": {
+    "status": "ok",
+    "api": "up",
+    "database": "up"
+  },
+  "frontend": {
+    "status": "ok",
+    "frontend": "up"
+  },
+  "unchangedContainerIds": true,
+  "services": [
+    {
+      "Service": "backend",
+      "ID": "cb195bb44227",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "frontend",
+      "ID": "78a92881f16e",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "mailpit",
+      "ID": "71959a839261",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "postgres",
+      "ID": "797d7caedd3b",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis",
+      "ID": "57d0ee28ac22",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "worker",
+      "ID": "e153d18f6ec0",
+      "State": "running",
+      "Health": "healthy"
+    }
+  ]
+}

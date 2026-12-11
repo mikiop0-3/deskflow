@@ -1,6 +1,6 @@
 # DeskFlow - full-stack help desk
 
-Stages 1-5 of the nine-page **DeskFlow Internship Project Assignment**. This npm
+Stages 1-6 of the nine-page **DeskFlow Internship Project Assignment**. This npm
 workspace contains a NestJS API, a connected Next.js App Router frontend, and the Docker
 infrastructure described on assignment pages 4–7.
 
@@ -10,6 +10,10 @@ Assignment emails now run through BullMQ and the separate Nodemailer worker.
 The frontend at http://localhost:3000 supports all three roles, ticket workflows,
 comments/history, the support dashboard and Admin user management. See
 [frontend setup and security](docs/frontend.md).
+
+The final audit, executed checks and remaining limits are in
+[FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Use the
+[requirements checklist](docs/requirements-checklist.md).
 
 ## Prerequisites
 
@@ -256,11 +260,12 @@ docker compose exec backend id
 docker compose exec frontend id
 ```
 
-## Next stage boundary
+## Scope and readiness
 
-Stop after Step 5. The connected frontend and assignment notifications are implemented.
-Final submission work, refresh tokens, charts, dashboard caching and optional
-stretch goals have not been started.
+Step 6 completes the technical audit and submission preparation. Core features are
+implemented and tested; a live supervisor demonstration and an independently timed
+cold setup on another machine remain human/environment verification. No optional
+attachments, refresh tokens, charts, caching or other stretch goals were added.
 
 When an Agent/Admin assigns a ticket, inspect its history and the email in
 http://localhost:8025. The worker retries SMTP failures three times with exponential
@@ -282,4 +287,54 @@ package-lock.json   Shared reproducible npm dependency graph
 VERIFICATION.md     Exact verification commands, results, and limitations
 STEP2_VERIFICATION.md Database stage changes, commands and verification
 STEP5_VERIFICATION.md Frontend changes, commands, browser evidence and limitations
+FINAL_VERIFICATION.md Final audit, checks, limits and submission readiness
+docs/evidence/final/ Actual final-stage logs, screenshots and sanitized evidence
 ```
+
+## Final Docker verification and troubleshooting
+
+The normal startup needs only Docker after `.env` is configured: `docker compose up
+--build --detach --wait`. The one-off migration job creates the schema and seeds
+accounts without manual SQL. Tests, CLI generation and migrations use the backend
+Dockerfile's db-tools target; runtime images omit development tools. Image tags
+use `DESKFLOW_VERSION` (default `0.1.0`). See the measured
+[image comparison, fresh clone, networking and recovery checks](docs/docker-verification.md).
+
+The isolated clone reached six healthy services in 349.88 seconds on the same
+Docker host with cache available. This is evidence for that run, not a guarantee
+for an uncached machine or slow network. A prior network/suspension interruption
+failed and is retained in the report. Do not bypass blank seed credentials or use
+published passwords to make setup appear simpler.
+
+For a repeatable isolated audit, use PowerShell 7 and Docker Compose supporting
+`!override` (tested with v2.40.3). The destination must not exist:
+
+```powershell
+./scripts/verify-fresh-clone.ps1 -Destination 'C:/path/to/new-verification-clone'
+```
+
+It clones the current committed Git state, generates private credentials in the
+clone's ignored `.env`, uses a distinct project/image tag, maps 3100/4100/8125 and
+creates its own named volumes. It never overwrites the development `.env` or uses
+its PostgreSQL volume. It leaves the test stack available for inspection; its
+console evidence records time and health without secrets. Run from the isolated
+clone with both Compose files when stopping it. Never copy a destructive cleanup
+command to the development directory.
+
+Use `docker compose ps --all` and `docker compose logs migrate` for startup failures.
+Check missing credentials and seed-role conflicts first. If an existing volume's
+password differs from `.env`, changing `.env` cannot rotate that database password.
+Do not delete a working volume as a routine fix.
+
+For connection failures, check `docker compose logs --tail=100 backend worker`,
+`docker compose exec redis redis-cli ping`, and `/health`. A database outage makes
+API health return 503; a Redis outage makes protected access fail closed. Start the
+stopped dependency and wait for health/client reconnection; `depends_on` alone does
+not supervise later failures. Normal `restart` or `down`/`up` retains named data.
+
+Missing assignment email: confirm the history event, worker health, queue logs and
+Mailpit at localhost:8025. SMTP is internal at `mailpit:1025`; it is not published
+on the host. See [worker retries and replay](docs/notifications.md). Mailpit's inbox
+survives a restart, but its container replacement can discard messages. PostgreSQL
+and Redis named volumes are separate and survive replacement. No backup/restore
+automation or disaster-recovery guarantee is included.

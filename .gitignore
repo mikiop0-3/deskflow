@@ -9,6 +9,7 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 *.log
+!docs/evidence/final/*.log
 .env
 .env.*
 !.env.example

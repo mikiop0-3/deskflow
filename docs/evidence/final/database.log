@@ -1,0 +1,55 @@
+
+> deskflow@0.1.0 test:database
+> docker compose run --rm migrate npm run test:database
+
+ Container deskflow-postgres-1  Running
+
+> @deskflow/backend@0.1.0 test:database
+> node --test dist-test/test/database.integration.test.js
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "deskflow_verify_3c2e2882b514d2d03851d3da", schema "public" at "postgres:5432"
+
+1 migration found in prisma/migrations
+
+Applying migration `20261207000000_initial_schema`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261207000000_initial_schema/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "deskflow_verify_3c2e2882b514d2d03851d3da", schema "public" at "postgres:5432"
+
+1 migration found in prisma/migrations
+
+
+No pending migrations to apply.
+
+▶ real PostgreSQL migrations, seed and relational constraints
+  ✔ deploys the committed migration on an empty DB and safely deploys again (20091.621377ms)
+  ✔ seeds exactly three roles and four fixed categories with verifiable bcrypt hashes (6702.420094ms)
+  ✔ repeated/concurrent seeds preserve IDs, hashes, roles and timestamps (239.047015ms)
+  ✔ seed refuses privilege changes and rolls back the whole seed transaction (150.20767ms)
+  ✔ database defaults produce UUIDs, EMPLOYEE users and OPEN/MEDIUM unassigned tickets (13.680924ms)
+  ✔ loads all creator/assignee/category/comment/actor relationships and timestamps (168.929178ms)
+  ✔ rejects duplicate emails/category names, invalid enums and null required fields (87.809162ms)
+  ✔ all seven foreign keys reject orphan references (243.207885ms)
+  ✔ restricts destructive deletes and has the required indexes and FK actions (216.728665ms)
+✔ real PostgreSQL migrations, seed and relational constraints (29080.593594ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29475.069578

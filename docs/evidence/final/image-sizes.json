@@ -1,0 +1,26 @@
+[
+  {
+    "tag": "deskflow-backend:step6-build",
+    "bytes": 306784786,
+    "MiB": 292.57,
+    "user": null
+  },
+  {
+    "tag": "deskflow-backend:deskflow-verify-step6-retry",
+    "bytes": 127433678,
+    "MiB": 121.53,
+    "user": "node"
+  },
+  {
+    "tag": "deskflow-frontend:step6-build",
+    "bytes": 424728827,
+    "MiB": 405.05,
+    "user": null
+  },
+  {
+    "tag": "deskflow-frontend:deskflow-verify-step6-retry",
+    "bytes": 93000861,
+    "MiB": 88.69,
+    "user": "node"
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "swaggerHttpStatus": 200,
+  "paths": 15,
+  "operations": 18,
+  "bearer": "bearer",
+  "allOperationSummaries": true
+}

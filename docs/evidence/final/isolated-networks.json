@@ -1,0 +1,10 @@
+[
+  {
+    "Name": "deskflow-verify-step6-retry_deskflow",
+    "Internal": true
+  },
+  {
+    "Name": "deskflow-verify-step6-retry_edge",
+    "Internal": false
+  }
+]

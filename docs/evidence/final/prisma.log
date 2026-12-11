@@ -1,0 +1,12 @@
+
+> deskflow@0.1.0 prisma:validate
+> npm run prisma:validate --workspace @deskflow/backend
+
+
+> @deskflow/backend@0.1.0 prisma:validate
+> prisma validate
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+The schema at prisma\schema.prisma is valid 🚀

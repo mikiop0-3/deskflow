@@ -1,0 +1,28 @@
+
+> deskflow@0.1.0 typecheck
+> npm run typecheck --workspaces
+
+
+> @deskflow/backend@0.1.0 pretypecheck
+> npm run prisma:generate
+
+
+> @deskflow/backend@0.1.0 prisma:generate
+> prisma generate
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+
+✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 218ms
+
+
+> @deskflow/backend@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+
+> @deskflow/frontend@0.1.0 typecheck
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully

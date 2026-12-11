@@ -7,13 +7,15 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 test("real browser: employee, agent, admin, email and permission workflows", async ({
   browser,
 }) => {
-  const env = parseEnv(readFileSync(resolve("../../.env"), "utf8"));
+  const env = parseEnv(
+    readFileSync(resolve(process.env.UI_ENV_FILE ?? "../../.env"), "utf8"),
+  );
   function credential(key: string) {
     const value = env[key];
     if (!value) throw new Error(`Missing ${key} in the ignored root .env`);
     return value;
   }
-  const evidencePath = resolve("../../docs/step5");
+  const evidencePath = resolve(process.env.UI_EVIDENCE_DIR ?? "../../docs/step5");
   mkdirSync(evidencePath, { recursive: true });
   const stamp = Date.now().toString(36);
   const title = `VPN help from frontend ${stamp}`;
@@ -37,9 +39,22 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
   const admin = await adminContext.newPage();
   const other = await otherContext.newPage();
   const base = process.env.UI_BASE_URL ?? "http://localhost:3000";
+  const backend = process.env.UI_API_URL ?? "http://localhost:4000";
+  const mailpit = process.env.UI_MAILPIT_URL ?? "http://localhost:8025";
   let ticketId = "";
   let otherTicketId = "";
   let mailId = "";
+  async function saveChanges(page: Page) {
+    const pending = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/backend/tickets/${ticketId}`) &&
+        response.request().method() === "PATCH",
+    );
+    await page.getByRole("button", { name: "Save changes" }).click();
+    const response = await pending;
+    expect(response.status()).toBe(200);
+    return response.json();
+  }
   async function login(page: Page, email: string, password: string) {
     await page.goto(`${base}/login`);
     await page.getByLabel("Email address").fill(email);
@@ -161,10 +176,7 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
       await agent
         .getByLabel("Assignee", { exact: true })
         .selectOption({ label: "DeskFlow Agent" });
-      await agent
-        .getByLabel("Status", { exact: true })
-        .selectOption("IN_PROGRESS");
-      await agent.getByRole("button", { name: "Save changes" }).click();
+      await saveChanges(agent);
       await expect(
         agent.getByText("Ticket updated successfully."),
       ).toBeVisible();
@@ -184,7 +196,7 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
         .poll(
           async () => {
             const inbox = await (
-              await agent.request.get("http://localhost:8025/api/v1/messages")
+              await agent.request.get(`${mailpit}/api/v1/messages`)
             ).json();
             const message = inbox.messages.find(
               (m: { Subject: string; ID: string }) =>
@@ -198,10 +210,19 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
         .toBe(true);
       const message = await (
         await agent.request.get(
-          `http://localhost:8025/api/v1/message/${mailId}`,
+          `${mailpit}/api/v1/message/${mailId}`,
         )
       ).json();
       expect(message.Text.includes(ticketId)).toBe(true);
+      await agent
+        .getByLabel("Status", { exact: true })
+        .selectOption("IN_PROGRESS");
+      await saveChanges(agent);
+      await expect(
+        agent.getByText("changed status from Open to In progress", {
+          exact: false,
+        }),
+      ).toBeVisible();
       await agent.screenshot({
         path: resolve(evidencePath, "agent-workflow.png"),
         fullPage: true,
@@ -216,10 +237,55 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
       await agent
         .getByLabel("Status", { exact: true })
         .selectOption("RESOLVED");
-      await agent.getByRole("button", { name: "Save changes" }).click();
+      await saveChanges(agent);
       await expect(agent.getByLabel("Status", { exact: true })).toHaveValue(
         "RESOLVED",
       );
+    });
+    await test.step("persisted API detail, history and comments match the UI workflow", async () => {
+      const detailResponse = await agent.request.get(
+        `${base}/api/backend/tickets/${ticketId}`,
+      );
+      expect(detailResponse.status()).toBe(200);
+      const detail = await detailResponse.json();
+      const actor = await (
+        await agent.request.get(`${base}/api/backend/users/me`)
+      ).json();
+      const creator = await (
+        await employee.request.get(`${base}/api/backend/users/me`)
+      ).json();
+      expect(detail.status).toBe("RESOLVED");
+      expect(detail.assigneeId).toBe(actor.id);
+      expect(detail.createdById).toBe(creator.id);
+      const history = await (
+        await agent.request.get(`${base}/api/backend/tickets/${ticketId}/history`)
+      ).json();
+      expect(history.total).toBe(3);
+      expect(
+        history.items.map(
+          (row: { field: string; oldValue: string | null; newValue: string }) => [
+            row.field, row.oldValue, row.newValue,
+          ],
+        ),
+      ).toEqual([
+        ["assigneeId", null, actor.id],
+        ["status", "OPEN", "IN_PROGRESS"],
+        ["status", "IN_PROGRESS", "RESOLVED"],
+      ]);
+      expect(
+        history.items.every(
+          (row: { actorId: string; createdAt: string }) =>
+            row.actorId === actor.id && !!row.createdAt,
+        ),
+      ).toBe(true);
+      const comments = await (
+        await agent.request.get(`${base}/api/backend/tickets/${ticketId}/comments`)
+      ).json();
+      expect(comments.total).toBe(2);
+      expect(
+        comments.items.map((row: { authorId: string }) => row.authorId),
+      ).toEqual([creator.id, actor.id]);
+      expect((await agent.request.get(`${backend}/api/tickets`)).status()).toBe(401);
     });
     await test.step("dashboard reflects real counts and links to filtered tickets", async () => {
       await agent.goto(`${base}/dashboard`);
@@ -368,7 +434,7 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
       await employee.goto(`${base}/tickets`);
       await expect(employee).toHaveURL(/\/login$/);
       const revoked = await employee.request.get(
-        "http://localhost:4000/api/users/me",
+        `${backend}/api/users/me`,
         { headers: { Authorization: `Bearer ${priorToken}` } },
       );
       expect(revoked.status()).toBe(401);
@@ -412,7 +478,7 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
           otherTicketId,
           mailpitId: mailId,
           registeredEmployee: otherEmail,
-          scenarios: 7,
+          scenarios: 8,
         },
         null,
         2,

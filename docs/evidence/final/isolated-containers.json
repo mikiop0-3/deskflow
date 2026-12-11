@@ -1,0 +1,106 @@
+[
+  {
+    "service": "backend",
+    "user": "node",
+    "image": "sha256:a5d95de511707bec9a548ec09b66a0a2a51cbfd227d38287158fd9649e1fe6dc",
+    "command": [
+      "node",
+      "apps/backend/dist/main.js"
+    ],
+    "ports": {
+      "4000/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "4100"
+        }
+      ]
+    },
+    "mounts": [],
+    "health": "healthy"
+  },
+  {
+    "service": "frontend",
+    "user": "node",
+    "image": "sha256:d515dad558770f9318cc3ee12f366fa217f51e6fdf95028f3c1e7ff78a19e668",
+    "command": [
+      "node",
+      "apps/frontend/server.js"
+    ],
+    "ports": {
+      "3000/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "3100"
+        }
+      ]
+    },
+    "mounts": [],
+    "health": "healthy"
+  },
+  {
+    "service": "mailpit",
+    "user": "1000:1000",
+    "image": "sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d",
+    "command": null,
+    "ports": {
+      "8025/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "8125"
+        }
+      ]
+    },
+    "mounts": [],
+    "health": "healthy"
+  },
+  {
+    "service": "postgres",
+    "user": "postgres",
+    "image": "sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7",
+    "command": [
+      "postgres"
+    ],
+    "ports": {},
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "deskflow-verify-step6-retry_postgres_data",
+        "Destination": "/var/lib/postgresql/data"
+      }
+    ],
+    "health": "healthy"
+  },
+  {
+    "service": "redis",
+    "user": "redis",
+    "image": "sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738",
+    "command": [
+      "redis-server",
+      "--appendonly",
+      "yes",
+      "--maxmemory-policy",
+      "noeviction"
+    ],
+    "ports": {},
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "deskflow-verify-step6-retry_redis_data",
+        "Destination": "/data"
+      }
+    ],
+    "health": "healthy"
+  },
+  {
+    "service": "worker",
+    "user": "node",
+    "image": "sha256:a5d95de511707bec9a548ec09b66a0a2a51cbfd227d38287158fd9649e1fe6dc",
+    "command": [
+      "node",
+      "apps/backend/dist/worker.js"
+    ],
+    "ports": {},
+    "mounts": [],
+    "health": "healthy"
+  }
+]

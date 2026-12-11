@@ -1,0 +1,27 @@
+
+> deskflow@0.1.0 test:notifications
+> docker compose run --rm migrate npm run test:notifications
+
+ Container deskflow-postgres-1  Running
+
+> @deskflow/backend@0.1.0 test:notifications
+> node --test dist-test/test/notifications.integration.test.js
+
+[32m[Nest] 27  - [39m12/09/2026, 7:34:23 PM [32m    LOG[39m [38;5;3m[Notifications] [39m[32m{"event":"assignment_email_queued","historyId":"a9779716-777c-4f9a-9884-a4625fbf07c3"}[39m
+[32m[Nest] 27  - [39m12/09/2026, 7:34:24 PM [32m    LOG[39m [38;5;3m[Notifications] [39m[32m{"event":"assignment_email_queued","historyId":"a9779716-777c-4f9a-9884-a4625fbf07c3"}[39m
+▶ real Redis worker and SMTP: delivery, deduplication, three retries and recovery
+  ✔ processes a real SMTP email and deduplicates the same assignment event (779.263999ms)
+[32m[Nest] 27  - [39m12/09/2026, 7:34:24 PM [32m    LOG[39m [38;5;3m[Notifications] [39m[32m{"event":"assignment_email_queued","historyId":"136b5315-528e-4439-bc12-5edcb5652bd3"}[39m
+  ✔ temporary SMTP outage retries then recovers automatically (363.275911ms)
+[32m[Nest] 27  - [39m12/09/2026, 7:34:24 PM [32m    LOG[39m [38;5;3m[Notifications] [39m[32m{"event":"assignment_email_queued","historyId":"a503018e-a213-44f6-b5db-7a112fc34a19"}[39m
+  ✔ persistent SMTP failure exhausts initial attempt plus exactly three retries; failed job can be retried (1172.363805ms)
+  ✔ malformed jobs fail without SMTP delivery or pointless retries (65.635296ms)
+✔ real Redis worker and SMTP: delivery, deduplication, three retries and recovery (3247.752887ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8223.350873
