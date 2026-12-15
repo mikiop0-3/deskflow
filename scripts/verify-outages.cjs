@@ -8,11 +8,16 @@ const [directory, api, mailpit, output] = process.argv.slice(2);
 assert.ok(directory && api && mailpit && output, 'Supply clone directory, API origin, Mailpit origin and output path.');
 const cwd = fs.realpathSync(directory);
 const env = parseEnv(fs.readFileSync(path.join(cwd, '.env'), 'utf8'));
-assert.match(env.COMPOSE_PROJECT_NAME ?? '', /^deskflow-verify-[a-z0-9-]+$/);
+const override = fs.readFileSync(path.join(cwd, 'docker-compose.override.yml'), 'utf8');
+const project = /^name: (deskflow-verify-[a-z0-9-]+)$/m.exec(override)?.[1];
+assert.ok(project, 'Use only a disposable clone from verify-fresh-clone.ps1');
 for (const value of [api, mailpit]) assert.ok(['localhost','127.0.0.1'].includes(new URL(value).hostname));
-const composeArgs = ['compose','-f','docker-compose.yml','-f','compose.verify.yml'];
+const composeArgs = ['compose','-f','docker-compose.yml','-f','docker-compose.override.yml'];
 function compose(...args) { return execFileSync('docker', [...composeArgs,...args], { cwd, encoding:'utf8', timeout:90000, stdio:['pipe','pipe','pipe'] }); }
-assert.equal(JSON.parse(compose('config','--format','json')).name, env.COMPOSE_PROJECT_NAME);
+const config = JSON.parse(compose('config','--format','json'));
+assert.equal(config.name, project);
+assert.equal(new URL(api).port, String(config.services.backend.ports[0].published));
+assert.equal(new URL(mailpit).port, String(config.services.mailpit.ports[0].published));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(check, seconds=60) {
   const deadline=Date.now()+seconds*1000;
@@ -20,7 +25,8 @@ async function until(check, seconds=60) {
   throw new Error('Dependency recovery condition timed out.');
 }
 async function call(method, route, token, body) {
-  const response=await fetch(`${api}${route}`,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
+  // Synchronous Docker commands can outlast the HTTP keep-alive window.
+  const response=await fetch(`${api}${route}`,{method,headers:{Connection:'close','Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
   return {status:response.status,body:response.status===204?null:await response.json()};
 }
 function jobState(id) {
@@ -34,7 +40,9 @@ const stopped=new Set(); const tokens={};
 (async()=>{
   try {
     for(const role of ['EMPLOYEE','AGENT']) {
-      const result=await call('POST','/api/auth/login',null,{email:env[`SEED_${role}_EMAIL`],password:env[`SEED_${role}_PASSWORD`]});
+      const key = `SEED_${role}_PASSWORD`;
+      const password = env[key] || compose('run','--rm','--no-deps','-T','migrate','printenv',key).trim();
+      const result=await call('POST','/api/auth/login',null,{email:env[`SEED_${role}_EMAIL`],password});
       assert.equal(result.status,200); tokens[role]=result.body.accessToken;
     }
     const agent=(await call('GET','/api/users/me',tokens.AGENT)).body;
@@ -69,7 +77,7 @@ const stopped=new Set(); const tokens={};
     compose('start','redis'); stopped.delete('redis');
     await until(async()=> (await call('GET','/api/users/me',tokens.AGENT)).status===200 && workerHealth()===200);
     assert.equal((await call('GET',`/api/tickets/${id}`,tokens.AGENT)).body.assigneeId,agent.id);
-    const result={project:env.COMPOSE_PROJECT_NAME,ticketId:id,assignmentJob:jobId,mailpitMessage:email,
+    const result={project,ticketId:id,assignmentJob:jobId,mailpitMessage:email,
       smtpFailure:failure,smtpRecovery:recovered,assignmentAndHistoryPreserved:true,
       postgresHealthDuringOutage:503,postgresRecovered:true,redisProtectedRequestDuringOutage:503,
       workerHealthDuringRedisOutage:503,redisAndWorkerRecovered:true};
@@ -78,4 +86,8 @@ const stopped=new Set(); const tokens={};
     for(const service of stopped) compose('start',service);
     for(const token of Object.values(tokens)) await call('POST','/api/auth/logout',token).catch(()=>undefined);
   }
-})().catch(()=>{console.error('Isolated outage verification failed; credentials and token values withheld.');process.exitCode=1});
+})().catch(error=>{
+  const line = error.stack?.match(/verify-outages\.cjs:(\d+)/)?.[1] ?? 'unknown';
+  console.error(`Isolated outage check failed at line ${line}. Credentials and token values withheld.`);
+  process.exitCode=1;
+});
