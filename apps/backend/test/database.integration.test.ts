@@ -40,8 +40,11 @@ test('real PostgreSQL migrations, seed and relational constraints', { timeout: 1
       console.log(migrate());
       const rows = await prisma.$queryRaw<Array<{ migration_name: string; applied_steps_count: number }>>`
         SELECT migration_name, applied_steps_count FROM "_prisma_migrations"
-        WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
-      assert.deepEqual(rows, [{ migration_name: '20261207000000_initial_schema', applied_steps_count: 1 }]);
+        WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name`;
+      assert.deepEqual(rows, [
+        { migration_name: '20261207000000_initial_schema', applied_steps_count: 1 },
+        { migration_name: '20261214000000_ticket_attachments', applied_steps_count: 1 },
+      ]);
       assert.deepEqual(await prisma.$queryRaw`SELECT 1 AS connected`, [{ connected: 1 }]);
     });
 
@@ -132,7 +135,18 @@ test('real PostgreSQL migrations, seed and relational constraints', { timeout: 1
         isPostgresCode('23502'));
     });
 
-    await t.test('all seven foreign keys reject orphan references', async () => {
+    await t.test('attachment metadata belongs to one ticket and uploader, with size and type checks', async () => {
+      const data = { ticketId: ticket.id, uploadedById: employee.id, filename: 'test.png', contentType: 'image/png', sizeBytes: 50 };
+      const row = await prisma.attachment.create({ data, include: { ticket: true, uploadedBy: true } });
+      assert.equal(row.ticket.id, ticket.id);
+      assert.equal(row.uploadedBy.id, employee.id);
+      await assert.rejects(prisma.attachment.create({ data: { ...data, sizeBytes: 5242881 } }), /Attachment_sizeBytes_check/);
+      await assert.rejects(prisma.attachment.create({ data: { ...data, contentType: 'text/html' } }), /Attachment_contentType_check/);
+      await assert.rejects(prisma.attachment.create({ data: { ...data, ticketId: randomUUID() } }), isPrismaCode('P2003'));
+      await assert.rejects(prisma.attachment.create({ data: { ...data, uploadedById: randomUUID() } }), isPrismaCode('P2003'));
+    });
+
+    await t.test('all seven original foreign keys reject orphan references', async () => {
       const missing = randomUUID();
       for (const field of ['categoryId', 'createdById', 'assigneeId']) {
         await assert.rejects(prisma.ticket.create({ data: { ...ticketInput, [field]: missing } }), isPrismaCode('P2003'));
@@ -156,12 +170,13 @@ test('real PostgreSQL migrations, seed and relational constraints', { timeout: 1
       const keys = await prisma.$queryRaw<Array<{ confdeltype: string; confupdtype: string }>>`
         SELECT confdeltype::text, confupdtype::text FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace`;
-      assert.equal(keys.length, 7);
+      assert.equal(keys.length, 9);
       for (const key of keys) assert.deepEqual(key, { confdeltype: 'r', confupdtype: 'c' });
       const indexes = await prisma.$queryRaw<Array<{ indexname: string }>>`SELECT indexname FROM pg_indexes WHERE schemaname = 'public'`;
       for (const name of ['User_email_key', 'Category_name_key', 'Ticket_status_idx', 'Ticket_priority_idx',
         'Ticket_assigneeId_idx', 'Ticket_createdAt_idx', 'Ticket_createdById_createdAt_idx', 'Ticket_categoryId_idx',
-        'Comment_ticketId_createdAt_idx', 'Comment_authorId_idx', 'TicketHistory_ticketId_createdAt_idx', 'TicketHistory_actorId_idx']) {
+        'Comment_ticketId_createdAt_idx', 'Comment_authorId_idx', 'TicketHistory_ticketId_createdAt_idx', 'TicketHistory_actorId_idx',
+        'Attachment_ticketId_createdAt_idx', 'Attachment_uploadedById_idx']) {
         assert.ok(indexes.some((index) => index.indexname === name), `Missing index ${name}`);
       }
     });

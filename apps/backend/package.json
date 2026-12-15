@@ -12,7 +12,7 @@
     "start:worker": "node dist/worker.js",
     "pretest": "npm run prisma:generate",
     "test:compile": "tsc -p tsconfig.test.json",
-    "test": "npm run test:compile && node --test dist-test/test/health.e2e.test.js dist-test/test/seed-config.test.js dist-test/test/tickets.unit.test.js dist-test/test/notifications.unit.test.js",
+    "test": "npm run test:compile && node --test dist-test/test/health.e2e.test.js dist-test/test/seed-config.test.js dist-test/test/tickets.unit.test.js dist-test/test/notifications.unit.test.js dist-test/test/stretch.unit.test.js",
     "test:database": "node --test dist-test/test/database.integration.test.js",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
@@ -38,10 +38,12 @@
     "class-validator": "0.15.1",
     "helmet": "8.3.0",
     "ioredis": "5.8.2",
+    "minio": "8.0.7",
     "nodemailer": "10.6.4",
     "pg": "^8.16.3",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@nestjs/testing": "11.2.12",

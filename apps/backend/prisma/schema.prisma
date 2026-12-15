@@ -42,6 +42,7 @@ model User {
   assignedTickets Ticket[]        @relation("TicketAssignee")
   comments        Comment[]       @relation("CommentAuthor")
   history         TicketHistory[] @relation("HistoryActor")
+  attachments     Attachment[]
 }
 
 model Category {
@@ -62,11 +63,12 @@ model Ticket {
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
 
-  category  Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdBy User            @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  assignee  User?           @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  comments  Comment[]
-  history   TicketHistory[]
+  category    Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy   User            @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignee    User?           @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  comments    Comment[]
+  history     TicketHistory[]
+  attachments Attachment[]
 
   @@index([status])
   @@index([priority])
@@ -74,6 +76,21 @@ model Ticket {
   @@index([createdAt])
   @@index([createdById, createdAt])
   @@index([categoryId])
+}
+
+model Attachment {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId     String   @db.Uuid
+  uploadedById String   @db.Uuid
+  filename     String   @db.VarChar(160)
+  contentType  String   @db.VarChar(32)
+  sizeBytes    Int
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  ticket       Ticket   @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@index([uploadedById])
 }
 
 model Comment {
