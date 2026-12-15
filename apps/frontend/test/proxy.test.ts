@@ -29,6 +29,37 @@ function req(
   });
 }
 describe("BFF session and CSRF boundary", () => {
+  it("limits multipart uploads to the authenticated ticket endpoint and keeps bytes intact", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const path = `tickets/${id}/attachments`;
+    const headers = { "Content-Type": "multipart/form-data; boundary=screen" };
+    const send = vi.fn().mockResolvedValue(Response.json({ id }, { status: 201 }));
+    vi.stubGlobal("fetch", send);
+    for (const [extra, status] of [[{ Cookie: "" }, 401], [{ Origin: "https://other.test" }, 403]] as const) {
+      const result = await proxy(req(path, "POST", { ...headers, ...extra }, "data"), path.split("/"));
+      expect(result.status).toBe(status);
+    }
+    expect((await proxy(req("tickets", "POST", headers, "data"), ["tickets"])).status).toBe(415);
+    expect((await proxy(req(path, "POST", headers, "a".repeat(5300000)), path.split("/"))).status).toBe(413);
+    expect(send).not.toHaveBeenCalled();
+    const data = "a".repeat(150000);
+    expect((await proxy(req(path, "POST", headers, data), path.split("/"))).status).toBe(201);
+    expect(send.mock.calls[0][1].headers["Content-Type"]).toBe(headers["Content-Type"]);
+    expect(send.mock.calls[0][1].body).toEqual(Buffer.from(data));
+  });
+  it("forwards authenticated binary downloads and rejects non-image success responses", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const path = `tickets/${id}/attachments/${id}`;
+    const bytes = new Uint8Array([137, 80, 0, 255]);
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce(new Response(bytes, { headers: { "Content-Type": "image/png" } }))
+      .mockResolvedValueOnce(new Response("html", { headers: { "Content-Type": "text/html" } })));
+    const result = await proxy(req(path), path.split("/"));
+    expect(result.headers.get("Content-Disposition")).toBe("attachment");
+    expect(result.headers.get("Cache-Control")).toContain("no-store");
+    expect(new Uint8Array(await result.arrayBuffer())).toEqual(bytes);
+    expect((await proxy(req(path), path.split("/"))).status).toBe(502);
+  });
   it("stores login token only in an HttpOnly SameSite cookie, never JSON", async () => {
     vi.stubGlobal(
       "fetch",

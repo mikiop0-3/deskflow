@@ -18,6 +18,7 @@ import {
   type Ticket,
 } from "@/lib/types";
 import { useSession } from "./providers";
+import { TicketAttachments } from "./ticket-attachments";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Label } from "./ui/label";
@@ -236,6 +237,7 @@ export function TicketDetail({ id }: { id: string }) {
               {data.description}
             </p>
           </Card>
+          <TicketAttachments key={id} ticketId={id} />
           <Card className="p-6 shadow-none">
             <h2 className="flex items-center gap-2 font-semibold">
               <MessageSquare className="size-4 text-indigo-600" />

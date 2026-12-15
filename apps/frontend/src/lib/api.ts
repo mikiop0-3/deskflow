@@ -1,4 +1,5 @@
 import type {
+  Attachment,
   Category,
   Comment,
   Dashboard,
@@ -25,6 +26,7 @@ export async function request<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  binary = false,
 ): Promise<T> {
   let response: Response;
   try {
@@ -34,10 +36,13 @@ export async function request<T>(
       cache: "no-store",
       headers: {
         ...(method !== "GET"
-          ? { "X-DeskFlow-Request": "1", "Content-Type": "application/json" }
+          ? {
+              "X-DeskFlow-Request": "1",
+              ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+            }
           : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(
@@ -45,6 +50,7 @@ export async function request<T>(
       "Unable to connect. Check your connection and try again.",
     );
   }
+  if (binary && response.ok) return (await response.blob()) as T;
   const data =
     response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
@@ -91,6 +97,15 @@ export const api = {
     id: string,
     data: { status?: Status; priority?: Priority; assigneeId?: string | null },
   ) => request<Ticket>(`tickets/${id}`, "PATCH", data),
+  attachments: (id: string, page: number) =>
+    request<Page<Attachment>>(`tickets/${id}/attachments?page=${page}&pageSize=5`),
+  upload: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Attachment>(`tickets/${id}/attachments`, "POST", form);
+  },
+  download: (id: string, fileId: string) =>
+    request<Blob>(`tickets/${id}/attachments/${fileId}`, "GET", undefined, true),
   comments: (id: string, page: number) =>
     request<Page<Comment>>(`tickets/${id}/comments?page=${page}&pageSize=10`),
   comment: (id: string, body: string) =>

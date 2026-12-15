@@ -30,6 +30,16 @@ export interface Ticket {
   createdBy: Person;
   assignee: Person | null;
 }
+export interface Attachment {
+  id: string;
+  ticketId: string;
+  filename: string;
+  contentType: "image/png" | "image/jpeg";
+  sizeBytes: number;
+  uploadedBy: Person;
+  uploadedById: string;
+  createdAt: string;
+}
 export interface Comment {
   id: string;
   body: string;
