@@ -7,7 +7,8 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json ./apps/backend/package.json
 COPY apps/frontend/package.json ./apps/frontend/package.json
-RUN npm ci --workspace @deskflow/frontend --include-workspace-root
+RUN --mount=type=cache,id=deskflow-npm,target=/root/.npm \
+    npm ci --prefer-offline --no-audit --no-fund --workspace @deskflow/frontend --include-workspace-root
 
 FROM deps AS build
 COPY apps/frontend ./apps/frontend

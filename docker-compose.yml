@@ -1,14 +1,11 @@
 name: ${COMPOSE_PROJECT_NAME:-deskflow}
 
 x-database-environment: &database-environment
-  DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}?schema=public
+  POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
 
-x-backend-image: &backend-image
-  image: deskflow-backend:${DESKFLOW_VERSION:-0.1.0}
-  build:
-    context: .
-    dockerfile: apps/backend/Dockerfile
-    target: runtime
+x-backend-image: &backend-image deskflow-backend:${DESKFLOW_VERSION:-0.1.0}
 
 x-queue-environment: &queue-environment
   REDIS_HOST: redis
@@ -17,6 +14,13 @@ x-queue-environment: &queue-environment
   NOTIFICATION_QUEUE_PREFIX: ${NOTIFICATION_QUEUE_PREFIX:-deskflow}
   NOTIFICATION_BACKOFF_MS: ${NOTIFICATION_BACKOFF_MS:-10000}
   NOTIFICATION_CONCURRENCY: ${NOTIFICATION_CONCURRENCY:-2}
+
+x-storage-environment: &storage-environment
+  MINIO_HOST: minio
+  MINIO_PORT: "9000"
+  MINIO_ACCESS_KEY: deskflow
+  MINIO_SECRET_KEY_FILE: /run/deskflow-storage/key
+  MINIO_BUCKET: ${MINIO_BUCKET:-deskflow-screenshots}
 
 x-smtp-environment: &smtp-environment
   SMTP_HOST: mailpit
@@ -28,6 +32,7 @@ x-smtp-environment: &smtp-environment
 services:
   migrate:
     image: deskflow-db-tools:${DESKFLOW_VERSION:-0.1.0}
+    pull_policy: never
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
@@ -35,20 +40,28 @@ services:
     init: true
     restart: "no"
     environment:
-      <<: [*database-environment, *queue-environment, *smtp-environment]
+      <<: [*database-environment, *queue-environment, *smtp-environment, *storage-environment]
+      SEED_DEMO_MODE: ${SEED_DEMO_MODE:-false}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_AGENT_EMAIL: ${SEED_AGENT_EMAIL:-}
       SEED_AGENT_PASSWORD: ${SEED_AGENT_PASSWORD:-}
       SEED_EMPLOYEE_EMAIL: ${SEED_EMPLOYEE_EMAIL:-}
       SEED_EMPLOYEE_PASSWORD: ${SEED_EMPLOYEE_PASSWORD:-}
+    volumes:
+      - minio_key:/run/deskflow-storage:ro
+      - postgres_key:/run/deskflow-db:ro
+      - seed_key:/run/deskflow-local
     depends_on:
+      minio:
+        condition: service_healthy
       postgres:
         condition: service_healthy
     networks: [deskflow]
 
   frontend:
     image: deskflow-frontend:${DESKFLOW_VERSION:-0.1.0}
+    pull_policy: never
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile
@@ -75,20 +88,31 @@ services:
     networks: [deskflow, edge]
 
   backend:
-    <<: *backend-image
+    image: *backend-image
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: runtime
     init: true
     environment:
-      <<: [*database-environment, *queue-environment]
+      <<: [*database-environment, *queue-environment, *storage-environment]
       NODE_ENV: production
       PORT: "4000"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-}
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-900}
+    volumes:
+      - minio_key:/run/deskflow-storage:ro
+      - postgres_key:/run/deskflow-db:ro
+      - jwt_key:/run/deskflow-local
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      minio:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       redis:
@@ -102,7 +126,9 @@ services:
     networks: [deskflow, edge]
 
   worker:
-    <<: *backend-image
+    # The API builds this tag once. Two concurrent exports can race on a fresh host.
+    image: *backend-image
+    pull_policy: never
     init: true
     command: ["node", "apps/backend/dist/worker.js"]
     environment:
@@ -124,14 +150,15 @@ services:
     networks: [deskflow]
 
   postgres:
-    image: postgres:17-bookworm
+    image: deskflow-postgres:${DESKFLOW_VERSION:-0.1.0}
+    pull_policy: never
+    build:
+      context: ./docker/postgres
     user: postgres
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
-      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    environment: *database-environment
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - postgres_key:/run/deskflow-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -153,6 +180,24 @@ services:
       retries: 10
     networks: [deskflow]
 
+  minio:
+    image: deskflow-minio:${DESKFLOW_VERSION:-0.1.0}
+    pull_policy: never
+    build:
+      context: ./docker/minio
+    environment:
+      MINIO_ROOT_USER: deskflow
+      MINIO_BROWSER: "off"
+    volumes:
+      - minio_data:/data
+      - minio_key:/run/deskflow-storage
+    networks: [deskflow]
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/opt/minio-entry.sh", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   mailpit:
     image: axllent/mailpit:v1.34.1
     user: "1000:1000"
@@ -169,7 +214,12 @@ services:
 
 volumes:
   postgres_data:
+  postgres_key:
+  seed_key:
+  jwt_key:
   redis_data:
+  minio_data:
+  minio_key:
 
 networks:
   # Only published services join this bridge so host port mappings are usable.
