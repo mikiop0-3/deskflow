@@ -8,13 +8,15 @@ import { CreateTicketDto, TicketQueryDto, UpdateTicketDto } from './tickets.dto'
 import { randomUUID } from 'node:crypto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AssignmentEmail } from '../notifications/assignment-email';
+import { DashboardCache } from '../dashboard/dashboard.cache';
 
 const relations = { category: true, createdBy: { select: authorSummary }, assignee: { select: authorSummary } } as const;
 const nextStatus: Partial<Record<TicketStatus, TicketStatus>> = { OPEN: 'IN_PROGRESS', IN_PROGRESS: 'RESOLVED', RESOLVED: 'CLOSED' };
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationsService,
+    private readonly dashboard: DashboardCache) {}
   private visibility(user: Identity): Prisma.TicketWhereInput { return user.role === 'EMPLOYEE' ? { createdById: user.id } : {}; }
   async accessible(id: string, user: Identity) {
     const ticket = await this.prisma.ticket.findFirst({ where: { id, ...this.visibility(user) }, include: relations });
@@ -23,8 +25,10 @@ export class TicketsService {
   }
   async create(dto: CreateTicketDto, user: Identity) {
     if (!await this.prisma.category.findUnique({ where: { id: dto.categoryId } })) throw new BadRequestException('Category does not exist.');
-    return this.prisma.ticket.create({ data: { title: dto.title, description: dto.description,
+    const ticket = await this.prisma.ticket.create({ data: { title: dto.title, description: dto.description,
       categoryId: dto.categoryId, priority: dto.priority, createdById: user.id, status: 'OPEN' }, include: relations });
+    await this.dashboard.invalidate();
+    return ticket;
   }
   async list(query: TicketQueryDto, user: Identity) {
     const where = { ...this.visibility(user), status: query.status, priority: query.priority };
@@ -66,6 +70,7 @@ export class TicketsService {
       return { updated, notification };
     });
     // This point is reached only after Prisma confirms commit, never inside its callback.
+    await this.dashboard.invalidate();
     if (result.notification) await this.notifications.assigned(result.notification);
     return result.updated;
   }

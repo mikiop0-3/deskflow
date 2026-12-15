@@ -7,6 +7,7 @@ import { AssignmentEmail, assignmentMessage, validAssignment } from '../src/noti
 import { NotificationsService } from '../src/notifications/notifications.service';
 import { TicketsService } from '../src/tickets/tickets.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { DashboardCache } from '../src/dashboard/dashboard.cache';
 
 const event: AssignmentEmail = { version: 1, historyId: randomUUID(), ticketId: randomUUID(), title: 'Laptop\nneeds repair',
   recipient: { id: randomUUID(), name: 'Agent', email: 'agent@example.test' }, actor: { id: randomUUID(), name: 'Admin' } };
@@ -36,9 +37,12 @@ test('assignment notification runs after commit; transaction rejection enqueues 
   const prisma = { $transaction: async (callback: (client: unknown) => unknown) => {
     const result = await callback(tx); if (rejectCommit) throw new Error('Commit failed'); committed = true; return result;
   } } as unknown as PrismaService;
-  const tickets = new TicketsService(prisma, notification);
+  let invalidations = 0;
+  const cache = { invalidate: async () => { assert.ok(committed); invalidations++; } } as DashboardCache;
+  const tickets = new TicketsService(prisma, notification, cache);
   const identity = { id: event.actor.id, role: 'ADMIN' as const, jti: randomUUID(), exp: 0 };
   await tickets.update(event.ticketId, { assigneeId: event.recipient.id }, identity); assert.equal(sends, 1);
   committed = false; rejectCommit = true;
   await assert.rejects(tickets.update(event.ticketId, { assigneeId: event.recipient.id }, identity)); assert.equal(sends, 1);
+  assert.equal(invalidations, 1);
 });

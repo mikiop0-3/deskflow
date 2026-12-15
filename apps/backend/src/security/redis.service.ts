@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly prefix = process.env.REDIS_KEY_PREFIX ?? 'deskflow:auth:';
-  private readonly client = new Redis({
+  readonly client = new Redis({
     host: process.env.REDIS_HOST ?? 'redis', port: Number(process.env.REDIS_PORT ?? 6379),
     lazyConnect: true, enableOfflineQueue: false, maxRetriesPerRequest: 1,
     connectTimeout: 2000, commandTimeout: 2000,

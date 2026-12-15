@@ -8,6 +8,7 @@ import { DashboardService } from './dashboard.service';
 export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
   @ApiResponse({ status: 200, type: DashboardResponse })
-  @Get() @ApiOperation({ summary: 'Counts by status and all unassigned tickets (AGENT/ADMIN)' })
+  @Get() @ApiOperation({ summary: 'Counts by status and all unassigned tickets (AGENT/ADMIN)',
+    description: 'Redis caches the counts for 60 seconds. Successful ticket writes invalidate the cache.' })
   counts() { return this.dashboard.counts(); }
 }
