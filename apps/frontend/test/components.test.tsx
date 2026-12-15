@@ -5,11 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { TicketList } from "@/components/ticket-list";
+import { TicketAttachments } from "@/components/ticket-attachments";
 import { AuthForm } from "@/components/auth-form";
 import { CreateTicket } from "@/components/create-ticket";
 import { DashboardView } from "@/components/dashboard";
 import { UsersView } from "@/components/users";
-import { registerSchema, ticketSchema } from "@/lib/schemas";
+import { loginSchema, registerSchema, ticketSchema } from "@/lib/schemas";
 const navigation = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
@@ -44,6 +45,17 @@ function renderQuery(ui: ReactNode) {
   );
 }
 describe("frontend states and forms", () => {
+  it("shows empty screenshots and blocks oversized files before uploading", async () => {
+    vi.spyOn(api, "attachments").mockResolvedValue({ items: [], total: 0, pageSize: 5, page: 1, totalPages: 0 });
+    const send = vi.spyOn(api, "upload");
+    renderQuery(<TicketAttachments ticketId={employee.id} />);
+    expect(await screen.findByText("No screenshots attached yet.")).toBeVisible();
+    const file = new File([new Uint8Array(5242881)], "screen.png", { type: "image/png" });
+    await userEvent.upload(screen.getByLabelText("Choose screenshot"), file);
+    expect(screen.getByRole("alert")).toHaveTextContent("5 MiB");
+    expect(screen.getByRole("button", { name: "Attach screenshot" })).toBeDisabled();
+    expect(send).not.toHaveBeenCalled();
+  });
   it("uses the API pagination contract and resets page when changing filters", async () => {
     const tickets = vi
       .spyOn(api, "tickets")
@@ -123,16 +135,19 @@ describe("frontend states and forms", () => {
       "Invalid email or password.",
     );
   });
-  it("registration exposes no role field and rejects too-short passwords", () => {
+  it("keeps existing logins valid and checks new password requirements", () => {
     renderQuery(<AuthForm mode="register" />);
     expect(screen.queryByLabelText("Role")).not.toBeInTheDocument();
-    expect(
-      registerSchema.safeParse({
-        name: "Employee",
-        email: "a@example.test",
-        password: "short",
-      }).success,
-    ).toBe(false);
+    const user = { name: "Employee", email: "a@example.test" };
+    const accepts = (password: string) =>
+      registerSchema.safeParse({ ...user, password }).success;
+    expect(accepts("Abcd1!")).toBe(true);
+    expect(accepts("A1!" + "a".repeat(69))).toBe(true);
+    for (const invalid of [
+      "Abc1!", "abcd1!", "Abcde!", "Abcd12", "Abcd1 ", "Abc1😀",
+      "A1!" + "é".repeat(35),
+    ]) expect(accepts(invalid)).toBe(false);
+    expect(loginSchema.safeParse({ ...user, password: "a".repeat(16) }).success).toBe(true);
   });
   it("populates categories from the API and requires a category", async () => {
     vi.spyOn(api, "categories").mockResolvedValue([

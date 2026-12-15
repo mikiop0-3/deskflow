@@ -134,7 +134,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 className="mt-2"
                 {...form.register("password")}
                 aria-invalid={!!form.formState.errors.password}
-                aria-describedby="password-error password-hint"
+                aria-describedby={
+                  registering ? "password-error password-hint" : "password-error"
+                }
               />
               <FieldError
                 id="password-error"
@@ -145,7 +147,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                   id="password-hint"
                   className="mt-2 text-xs text-muted-foreground"
                 >
-                  At least 16 characters, up to 72 UTF-8 bytes.
+                  Use at least 6 characters with an uppercase letter, a number
+                  and a symbol. Maximum 72 UTF-8 bytes.
                 </p>
               )}
             </div>

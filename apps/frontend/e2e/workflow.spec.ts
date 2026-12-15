@@ -1,19 +1,34 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { parseEnv } from "node:util";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 test("real browser: employee, agent, admin, email and permission workflows", async ({
   browser,
 }) => {
-  const env = parseEnv(
-    readFileSync(resolve(process.env.UI_ENV_FILE ?? "../../.env"), "utf8"),
-  );
+  const envFile = resolve(process.env.UI_ENV_FILE ?? "../../.env");
+  const env = parseEnv(readFileSync(envFile, "utf8"));
   function credential(key: string) {
-    const value = env[key];
-    if (!value) throw new Error(`Missing ${key} in the ignored root .env`);
-    return value;
+    if (env[key]) return env[key];
+    // Only the local test runner needs these values. Keep them in memory.
+    const signingKey = key === "JWT_SECRET";
+    if (!signingKey && !/^SEED_(ADMIN|AGENT|EMPLOYEE)_PASSWORD$/.test(key))
+      throw new Error(`Missing ${key} in the test environment`);
+    const args = signingKey
+      ? ["exec", "-T", "backend", "node", "/opt/deskflow/key.cjs", "JWT"]
+      : ["run", "--rm", "--no-deps", "-T", "migrate", "printenv", key];
+    try {
+      return execFileSync("docker", ["compose", ...args], {
+        cwd: dirname(envFile),
+        encoding: "utf8",
+        stdio: "pipe",
+        timeout: 30000,
+      }).trim();
+    } catch {
+      throw new Error(`Could not read ${key} from the local Compose project`);
+    }
   }
   const evidencePath = resolve(process.env.UI_EVIDENCE_DIR ?? "../../docs/step5");
   mkdirSync(evidencePath, { recursive: true });
@@ -21,7 +36,7 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
   const title = `VPN help from frontend ${stamp}`;
   const otherName = `UI Employee ${stamp}`;
   const otherEmail = `ui-${stamp}@example.test`;
-  const otherPassword = randomBytes(24).toString("hex");
+  const otherPassword = randomBytes(24).toString("hex") + "X1!";
   const employeeContext = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
   });
@@ -44,6 +59,8 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
   let ticketId = "";
   let otherTicketId = "";
   let mailId = "";
+  let screenshot: Buffer;
+  let attachmentId = "";
   async function saveChanges(page: Page) {
     const pending = page.waitForResponse(
       (response) =>
@@ -166,6 +183,22 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
         fullPage: true,
       });
     });
+    await test.step("Employee attaches a screenshot to an accessible ticket", async () => {
+      await expect(employee.getByText("No screenshots attached yet.")).toBeVisible();
+      screenshot = await employee.screenshot();
+      await employee.getByLabel("Choose screenshot").setInputFiles({
+        name: "issue.png", mimeType: "image/png", buffer: screenshot,
+      });
+      const attached = employee.waitForResponse(r =>
+        r.url().endsWith(`/tickets/${ticketId}/attachments`) && r.request().method() === "POST"
+      );
+      await employee.getByRole("button", { name: "Attach screenshot" }).click();
+      const response = await attached;
+      expect(response.status()).toBe(201);
+      attachmentId = (await response.json()).id;
+      await expect(employee.getByText("Screenshot attached.")).toBeVisible();
+      await expect(employee.getByText("issue.png", { exact: true })).toBeVisible();
+    });
     await test.step("Agent assigns, advances status, comments; worker delivers actual Mailpit email", async () => {
       await login(
         agent,
@@ -173,6 +206,11 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
         credential("SEED_AGENT_PASSWORD"),
       );
       await agent.goto(`${base}/tickets/${ticketId}`);
+      const pendingDownload = agent.waitForEvent("download");
+      await agent.getByRole("button", { name: "Download issue.png" }).click();
+      const downloaded = await pendingDownload;
+      expect(downloaded.suggestedFilename()).toBe("issue.png");
+      expect(readFileSync(await downloaded.path()).equals(screenshot)).toBe(true);
       await agent
         .getByLabel("Assignee", { exact: true })
         .selectOption({ label: "DeskFlow Agent" });
@@ -321,6 +359,10 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
         .click();
       await expect(other).toHaveURL(/\/login\?registered=1$/);
       await login(other, otherEmail, otherPassword);
+      const denied = await other.request.get(
+        `${base}/api/backend/tickets/${ticketId}/attachments/${attachmentId}`,
+      );
+      expect(denied.status()).toBe(404);
       otherTicketId = await create(other, `Private employee ticket ${stamp}`);
       await employee.goto(`${base}/tickets/${otherTicketId}`);
       await expect(employee.getByRole("main").getByRole("alert")).toContainText(
@@ -478,7 +520,8 @@ test("real browser: employee, agent, admin, email and permission workflows", asy
           otherTicketId,
           mailpitId: mailId,
           registeredEmployee: otherEmail,
-          scenarios: 8,
+          attachmentId,
+          scenarios: 9,
         },
         null,
         2,

@@ -1,5 +1,6 @@
 import { hash } from 'bcryptjs';
 import { PrismaClient, Role } from '../src/generated/prisma/client';
+import { PASSWORD_COMPLEXITY } from '../src/auth/password-policy';
 
 export const CATEGORY_NAMES = ['Hardware', 'Software', 'Network', 'Access'] as const;
 export const BCRYPT_ROUNDS = 12;
@@ -10,21 +11,29 @@ export class SeedConflictError extends Error {}
 export type SeedAccount = { name: string; email: string; password: string; role: Role };
 
 export function readSeedAccounts(env: NodeJS.ProcessEnv): SeedAccount[] {
+  const demo = env.SEED_DEMO_MODE === 'true';
   const accounts = [Role.ADMIN, Role.AGENT, Role.EMPLOYEE].map((role) => {
     const email = env[`SEED_${role}_EMAIL`]?.trim().toLowerCase();
-    const password = env[`SEED_${role}_PASSWORD`];
+    const password = env[`SEED_${role}_PASSWORD`] ?? '';
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new SeedConfigurationError(`Set SEED_${role}_EMAIL to a valid email address.`);
     }
-    if (!password || [...password].length < 16 || Buffer.byteLength(password, 'utf8') > 72) {
-      throw new SeedConfigurationError(`SEED_${role}_PASSWORD must contain at least 16 characters and at most 72 UTF-8 bytes.`);
+    const length = [...password].length;
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      throw new SeedConfigurationError(`SEED_${role}_PASSWORD must be at most 72 UTF-8 bytes.`);
+    }
+    if (length < 16 && !demo) {
+      throw new SeedConfigurationError(`SEED_${role}_PASSWORD must contain at least 16 characters.`);
+    }
+    if (length < 16 && (length < 6 || !PASSWORD_COMPLEXITY.test(password))) {
+      throw new SeedConfigurationError('Short demo passwords need 6+ characters with an uppercase letter, a digit and a symbol.');
     }
     return { name: `DeskFlow ${role[0]}${role.slice(1).toLowerCase()}`, email, password, role };
   });
   if (new Set(accounts.map(({ email }) => email)).size !== accounts.length) {
     throw new SeedConfigurationError('Seed account email addresses must be distinct.');
   }
-  if (new Set(accounts.map(({ password }) => password)).size !== accounts.length) {
+  if (!demo && new Set(accounts.map(({ password }) => password)).size !== accounts.length) {
     throw new SeedConfigurationError('Use a different password for each seed account.');
   }
   return accounts;

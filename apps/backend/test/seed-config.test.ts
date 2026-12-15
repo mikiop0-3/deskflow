@@ -23,6 +23,19 @@ test('seed configuration requires all credentials and never includes a secret in
   }
 });
 
+test('only demo mode accepts a shared six-character seed password', () => {
+  const env = environment();
+  const short = 'M' + randomBytes(2).toString('hex').slice(0, 3) + '2!';
+  for (const role of ['ADMIN', 'AGENT', 'EMPLOYEE']) env[`SEED_${role}_PASSWORD`] = short;
+  assert.throws(() => readSeedAccounts(env), SeedConfigurationError);
+  env.SEED_DEMO_MODE = 'true';
+  assert.equal(readSeedAccounts(env).length, 3);
+  for (const invalid of [short.slice(1), short.toLowerCase(), short.replace(/\d/g, 'a'), short.replace('!', ' '), 'A1!' + 'é'.repeat(35)]) {
+    env.SEED_ADMIN_PASSWORD = invalid;
+    assert.throws(() => readSeedAccounts(env), SeedConfigurationError);
+  }
+});
+
 test('seed configuration normalizes email and rejects duplicates, weak and truncated passwords', () => {
   const env = environment();
   env.SEED_ADMIN_EMAIL = ' Admin@Example.Test ';

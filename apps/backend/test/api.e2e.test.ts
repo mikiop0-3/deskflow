@@ -15,6 +15,10 @@ import { PrismaClient } from '../src/generated/prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureHttp } from '../src/common/http';
 import { RedisService } from '../src/security/redis.service';
+import { DashboardCache } from '../src/dashboard/dashboard.cache';
+import { ObjectStorage } from '../src/attachments/object-storage.service';
+import { maxBytes } from '../src/attachments/screenshot';
+import sharp from 'sharp';
 import { seedDatabase, readSeedAccounts } from '../prisma/seed-data';
 
 test('core API over real HTTP with isolated PostgreSQL database and Redis namespace', { timeout: 180000 }, async t => {
@@ -60,6 +64,9 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       return { status: response.status, body: text ? JSON.parse(text) : null, headers: response.headers };
     }
     const tokens: Record<string, string> = {};
+    const cache = app.get(DashboardCache);
+    const key = prefix + 'dashboard:counts';
+    const counts = () => call('GET', '/api/dashboard', tokens.AGENT);
     const users = Object.fromEntries((await prisma.user.findMany()).map(u => [u.role, u]));
     const category = (await prisma.category.findFirstOrThrow()).id;
     let first = ''; let second = ''; let otherId = '';
@@ -77,13 +84,39 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.equal(me.body.id, users.EMPLOYEE.id); assert.equal(me.headers.get('x-content-type-options'), 'nosniff');
     });
     await t.test('registration rejects privileged fields, normalizes email, and safely rejects duplicates', async () => {
-      const data = { name: 'Other Employee', email: ' Other@Example.Test ', password };
+      const short = 'Z' + randomBytes(2).toString('hex').slice(0, 3) + '3#';
+      const data = { name: 'Other Employee', email: ' Other@Example.Test ', password: short };
+      for (const invalid of [short.slice(1), short.toLowerCase()]) {
+        assert.equal((await call('POST', '/api/auth/register', undefined, { ...data, password: invalid })).status, 400);
+      }
       assert.equal((await call('POST', '/api/auth/register', undefined, { ...data, role: 'ADMIN' })).status, 400);
       const registered = await call('POST', '/api/auth/register', undefined, data);
       assert.equal(registered.status, 201); assert.equal(registered.body.role, 'EMPLOYEE'); assert.equal(registered.body.email, 'other@example.test');
       otherId = registered.body.id;
       assert.equal((await call('POST', '/api/auth/register', undefined, data)).status, 409);
-      tokens.OTHER = (await call('POST', '/api/auth/login', undefined, { email: 'other@example.test', password })).body.accessToken;
+      const login = await call('POST', '/api/auth/login', undefined, { email: 'other@example.test', password: short });
+      assert.equal(login.status, 200);
+      tokens.OTHER = login.body.accessToken;
+    });
+    await t.test('dashboard caches a shared support snapshot for 60 seconds and prevents stale fills', async () => {
+      const initial = await counts();
+      assert.equal(initial.status, 200);
+      assert.equal(initial.body.byStatus.OPEN, 0);
+      const ttl = await redis.pttl(key);
+      assert.ok(ttl > 55000 && ttl <= 60000);
+      assert.deepEqual(await cache.getOrLoad(async () => assert.fail('Missed cache hit')), initial.body);
+      assert.deepEqual((await call('GET', '/api/dashboard', tokens.ADMIN)).body, initial.body);
+      assert.equal((await call('GET', '/api/dashboard', tokens.EMPLOYEE)).status, 403);
+      await redis.pexpire(key, 1);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      assert.equal(await redis.exists(key), 0);
+      await cache.getOrLoad(async () => {
+        await cache.invalidate();
+        return initial.body;
+      });
+      assert.equal(await redis.exists(key), 0, 'a stale fill must not repopulate the cache');
+      await counts();
+      assert.equal(await redis.exists(key), 1);
     });
     await t.test('ticket creation validates category and identity fields; defaults and creator are enforced', async () => {
       const data = { title: 'VPN inaccessible', description: 'Cannot connect to company VPN.', categoryId: category };
@@ -91,9 +124,53 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.equal((await call('POST', '/api/tickets', tokens.EMPLOYEE, { ...data, status: 'CLOSED' })).status, 400);
       assert.equal((await call('POST', '/api/tickets', tokens.EMPLOYEE, { ...data, categoryId: randomUUID() })).status, 400);
       const result = await call('POST', '/api/tickets', tokens.EMPLOYEE, data);
+      assert.equal(await redis.exists(key), 0);
+      assert.equal((await counts()).body.unassigned, 1);
       assert.equal(result.status, 201); first = result.body.id;
       assert.equal(result.body.createdById, users.EMPLOYEE.id); assert.equal(result.body.status, 'OPEN'); assert.equal(result.body.priority, 'MEDIUM');
       second = (await call('POST', '/api/tickets', tokens.OTHER, { ...data, priority: 'URGENT' })).body.id;
+      assert.equal(await redis.exists(key), 0);
+      assert.equal((await counts()).body.byStatus.OPEN, 2);
+    });
+    await t.test('private MinIO screenshot upload, listing, byte-exact download and isolation', async () => {
+      const path = '/api/tickets/' + first + '/attachments';
+      const otherPath = '/api/tickets/' + second + '/attachments';
+      const image = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#115588' } }).png().toBuffer();
+      const upload = (token: string, bytes: Buffer, name = 'screen.png', type = 'image/png', spoof = false) => {
+        const form = new FormData();
+        form.append('file', new Blob([new Uint8Array(bytes)], { type }), name);
+        if (spoof) form.append('uploadedById', users.ADMIN.id);
+        return fetch(base + path, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form });
+      };
+      assert.equal((await call('GET', path)).status, 401);
+      assert.equal((await upload(tokens.OTHER, image)).status, 404);
+      assert.equal((await upload(tokens.EMPLOYEE, image, 'bad.jpg', 'image/jpeg')).status, 415);
+      assert.equal((await upload(tokens.EMPLOYEE, image.subarray(0, 16))).status, 400);
+      assert.equal((await upload(tokens.EMPLOYEE, Buffer.alloc(maxBytes + 1))).status, 413);
+      assert.equal((await upload(tokens.EMPLOYEE, image, 'screen.png', 'image/png', true)).status, 400);
+      assert.equal(await prisma.attachment.count(), 0);
+      const response = await upload(tokens.EMPLOYEE, image);
+      assert.equal(response.status, 201);
+      const item = await response.json() as { id: string; uploadedById: string; filename: string };
+      try {
+        assert.equal(item.uploadedById, users.EMPLOYEE.id);
+        assert.equal(item.filename, 'screen.png');
+        const listed = await call('GET', path, tokens.AGENT);
+        assert.deepEqual(listed.body.items, [item]);
+        assert.equal((await call('GET', path, tokens.OTHER)).status, 404);
+        assert.equal((await call('GET', path + '/' + item.id, tokens.OTHER)).status, 404);
+        assert.equal((await call('GET', otherPath + '/' + item.id, tokens.AGENT)).status, 404);
+        for (const role of ['EMPLOYEE', 'AGENT', 'ADMIN']) {
+          const file = await fetch(base + path + '/' + item.id, { headers: { Authorization: 'Bearer ' + tokens[role] } });
+          assert.equal(file.status, 200);
+          assert.equal(file.headers.get('content-type'), 'image/png');
+          assert.match(file.headers.get('content-disposition')!, /^attachment/);
+          assert.deepEqual(Buffer.from(await file.arrayBuffer()), image);
+        }
+        const anonymous = await fetch('http://' + process.env.MINIO_HOST + ':' + process.env.MINIO_PORT +
+          '/' + process.env.MINIO_BUCKET + '/' + item.id);
+        assert.equal(anonymous.status, 403);
+      } finally { await app!.get(ObjectStorage).remove(item.id); }
     });
     await t.test('ownership applies to detail, list, comments and history; employees cannot mutate support fields', async () => {
       for (const suffix of ['', '/comments', '/history']) assert.equal((await call('GET', `/api/tickets/${second}${suffix}`, tokens.EMPLOYEE)).status, 404);
@@ -113,6 +190,10 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       for (const query of ['pageSize=101', 'page=0', 'sort=bogus', 'status=BOGUS', 'pageSize=1.5']) assert.equal((await call('GET', `/api/tickets?${query}`, tokens.AGENT)).status, 400);
     });
     await t.test('assignment and state transitions write actor-derived history atomically', async () => {
+      assert.equal(await redis.exists(key), 1);
+      assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.ADMIN, { priority: 'LOW' })).status, 200);
+      assert.equal(await redis.exists(key), 0);
+      await counts();
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { assigneeId: users.EMPLOYEE.id })).status, 400);
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { assigneeId: users.ADMIN.id })).status, 400);
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'CLOSED' })).status, 409);
@@ -120,8 +201,13 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.equal((await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { actorId: otherId })).status, 400);
       assert.equal(await prisma.ticketHistory.count(), 0);
       assert.equal(await notificationQueue!.getWaitingCount(), 0);
+      assert.equal(await redis.exists(key), 1);
       const result = await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'IN_PROGRESS', assigneeId: users.AGENT.id, priority: 'HIGH' });
       assert.equal(result.status, 200);
+      assert.equal(await redis.exists(key), 0);
+      const current = (await counts()).body;
+      assert.equal(current.unassigned, 1);
+      assert.equal(current.byStatus.IN_PROGRESS, 1);
       const history = await call('GET', `/api/tickets/${first}/history`, tokens.EMPLOYEE);
       assert.equal(history.body.total, 2);
       assert.ok(history.body.items.every((row: any) => row.actorId === users.AGENT.id && row.createdAt));
@@ -136,11 +222,13 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
       assert.ok(!JSON.stringify(queued.data).includes('password'));
     });
     await t.test('database failure inserting history rolls the ticket update back', async () => {
+      await counts();
       await prisma.$executeRawUnsafe(`CREATE FUNCTION reject_history() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test audit failure'; END $$`);
       await prisma.$executeRawUnsafe(`CREATE TRIGGER reject_history BEFORE INSERT ON "TicketHistory" FOR EACH ROW EXECUTE FUNCTION reject_history()`);
       try {
         const result = await call('PATCH', `/api/tickets/${first}`, tokens.AGENT, { status: 'RESOLVED', assigneeId: null });
         assert.equal(result.status, 500); assert.equal(result.body.message, 'Internal server error.');
+        assert.equal(await redis.exists(key), 1);
         const row = await prisma.ticket.findUniqueOrThrow({ where: { id: first } });
         assert.equal(await notificationQueue!.getWaitingCount(), 1);
         assert.equal(row.status, 'IN_PROGRESS'); assert.equal(row.assigneeId, users.AGENT.id); assert.equal(await prisma.ticketHistory.count(), 2);
@@ -184,6 +272,8 @@ test('core API over real HTTP with isolated PostgreSQL database and Redis namesp
     });
     await t.test('Swagger documents routes and Bearer auth; CORS restricts browser origins', async () => {
       const docs = await call('GET', '/api/docs-json'); assert.equal(docs.status, 200);
+      assert.ok(docs.body.paths['/api/tickets/{id}/attachments'].post.requestBody.content['multipart/form-data']);
+      assert.ok(docs.body.paths['/api/tickets/{id}/attachments/{attachmentId}'].get.security);
       assert.equal(docs.body.components.securitySchemes.bearer.scheme, 'bearer');
       for (const route of ['/api/auth/login', '/api/tickets', '/api/tickets/{id}/comments', '/api/users/{id}/role', '/api/dashboard']) assert.ok(docs.body.paths[route]);
       assert.equal((await fetch(`${base}/api/docs`)).status, 200);

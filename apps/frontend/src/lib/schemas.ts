@@ -2,7 +2,7 @@ import { z } from "zod";
 import { priorities, roles, statuses } from "./types";
 const password = z
   .string()
-  .min(16, "Use at least 16 characters.")
+  .refine((v) => [...v].length >= 6, "Use at least 6 characters.")
   .refine(
     (v) => new TextEncoder().encode(v).length <= 72,
     "Use at most 72 UTF-8 bytes.",
@@ -12,6 +12,10 @@ export const loginSchema = z.object({
   password,
 });
 export const registerSchema = loginSchema.extend({
+  password: password.regex(
+    /^(?=.*\p{Lu})(?=.*[0-9])(?=.*[\p{P}\p{S}])/su,
+    "Include an uppercase letter, a number and a symbol.",
+  ),
   name: z.string().trim().min(1, "Enter your name.").max(120),
 });
 export const ticketSchema = z.object({
