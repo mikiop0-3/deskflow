@@ -8,7 +8,6 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
-  Plus,
   Ticket,
   Users,
 } from "lucide-react";
@@ -124,8 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {sidebar}
       </aside>
       <div className="md:ml-60">
-        <header className="flex h-20 items-center justify-between border-b bg-white/90 px-5 sm:px-9">
-          <div className="md:hidden">
+        <main id="main" className="mx-auto max-w-7xl p-5 sm:p-9">
+          <div className="mb-5 md:hidden">
             <Sheet open={mobile} onOpenChange={setMobile}>
               <SheetTrigger asChild>
                 <Button
@@ -144,17 +143,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SheetContent>
             </Sheet>
           </div>
-          <p className="hidden text-sm text-muted-foreground md:block">
-            A little support goes a long way.
-          </p>
-          <Button asChild size="sm">
-            <Link href="/tickets/new">
-              <Plus className="size-4" />
-              New ticket
-            </Link>
-          </Button>
-        </header>
-        <main id="main" className="mx-auto max-w-7xl p-5 sm:p-9">
           {session.isPending ? (
             <LoadingState label="Loading your workspace" />
           ) : session.isError ? (
