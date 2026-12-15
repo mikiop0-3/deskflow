@@ -1,11 +1,51 @@
 # Final Docker verification
 
-These are executed results, not a claim that Compose works solely because its YAML
-validates. Application code/configuration is the preserved Step 5 baseline
-`43629c8`. The final audit changes tests, verification helpers and documentation.
-See [the complete report](../FINAL_VERIFICATION.md) for test results and limitations.
+## Current startup check
 
-## Isolated fresh clone
+The [verification script](../scripts/verify-fresh-clone.ps1) clones the committed
+source locally, copies `.env.example` unchanged and uses an override for project
+isolation, image tags, local ports and browser origin. It checks all seven services,
+database health, all three roles and the environment file after startup.
+The test source was a disposable local Git snapshot of the working files.
+The revision IDs in the results identify those snapshots. They are separate
+from the development branch.
+
+| Setup | Result |
+| --- | --- |
+| Fresh volumes with local images | [57.78 seconds](evidence/final/first-start-local.json) including logins and profile checks |
+| Initial build before the cache change | [1,019.81 seconds](evidence/final/first-start-initial.json). The frontend dependency install took 813.3 seconds |
+| New image tags with cached layers | [247.78 seconds](evidence/final/first-start-rebuild.json), including three logins |
+| Final build with application layer reuse disabled and a fresh npm cache | [400.29 seconds](evidence/final/first-start-cold.json), including three logins |
+
+The original build downloaded dependencies in three separate installs. Docker
+now shares npm's cache between stages. A separate run exposed a race when the
+API and worker exported the same image tag simultaneously. The API builds
+that image once and the worker uses the same image ID with its own command.
+
+The final run used PowerShell 7 from the repository root. Choose a new destination
+and an unused project name for each run.
+
+```powershell
+./scripts/verify-fresh-clone.ps1 -Destination ../deskflow-check -ColdBuild
+```
+
+The helper times a local clone, copies the environment file unchanged, runs
+`docker compose up --detach --wait --wait-timeout 600` with a separate project
+name, then checks health and authenticated profiles. The timer includes building
+the images. The final run finished in 6 minutes 40 seconds. The API, login page,
+Swagger and Mailpit were checked separately over HTTP.
+
+The compatibility checks used two disposable databases. One received explicit
+credentials and the other used the blank template. In both cases, all three
+logins worked, password hashes and database contents survived container
+replacement and the API accepted the original tokens. The PostgreSQL entrypoint
+also refused an existing database marker when its password and key were missing.
+
+These runs used the same Docker host. A separate machine with an empty Docker
+cache and different network conditions may take longer. See the
+[verification report](../FINAL_VERIFICATION.md) for test coverage and limitations.
+
+## Earlier six-service build at `43629c8`
 
 `scripts/verify-fresh-clone.ps1` made a real `git clone --no-local` into
 `../../work/step6-fresh-clone-retry`, created private random credentials from
@@ -35,8 +75,8 @@ An earlier attempt in `../../work/step6-fresh-clone` failed during `npm ci` with
 `ECONNRESET` across a host/network suspension. Its Docker log reports 9956.6 seconds
 for the failed build step; that interrupted run is **not** a successful ten-minute
 setup. [The failed log is retained](evidence/final/fresh-clone-interrupted.log).
-An independent clean machine/cold-cache run has not been performed. The local
-success supports the measured run only, so checklist D16 remains PARTIAL.
+This earlier helper supplied credentials. The first-start check above covers
+the current implementation with a blank template.
 
 ## Image stages, size and runtime dependencies
 

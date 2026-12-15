@@ -1,17 +1,13 @@
-# Step 6 — final audit and submission verification
+# DeskFlow verification report
 
-The mandatory application is implemented and the executed checks below pass.
-The audit contains **66 requirements: 63 PASS, 3 PARTIAL, 0 FAIL**. This is technical
-submission readiness with explicit verification limits, not a claim of 100%
-compliance or mentor approval. Stop after Step 6; no stretch features were added.
+The [core checklist](docs/requirements-checklist.md) covers 66 requirements.
+The unchanged environment template now starts the application. The ten-minute
+target depends on download time. See [Docker measurements](docs/docker-verification.md).
 
 Source: the original nine-page **DeskFlow Internship Project Assignment**, SHA-256
 `3DEADE8C9E1044A22A4AFCF165E49A0D2053CFC1628BC6447CD947547D6D9D0A`.
-All pages were extracted/read again, including a rendered inspection of page 6.
-The preserved application baseline is `43629c86694bbc9386baf57f87a2175d6aff29c7`.
-Earlier commits, schema/migration/ERD, and six-service architecture were preserved. No application runtime defect requiring a code change was
-found in this audit. The fresh clone therefore tests the same runtime source as
-the final submission; only tests, verification helpers and documentation changed.
+The Step 6 logs below cover the six-service build at `43629c8`, before dashboard
+caching and screenshot attachments. The current deployment adds MinIO.
 
 ## Requirement audit
 
@@ -25,13 +21,39 @@ evidence and limitations, grouped by the assignment's pages:
 | Frontend, page 5 | 10 | 0 | 0 |
 | Docker/testing/delivery, pages 6–9 | 19 | 3 | 0 |
 
-The three PARTIAL items are D16 (local fresh clone under ten minutes, but no clean
-second-machine/cold-cache measurement), D20 (live supervisor demonstration and oral
-assessment pending), and D22 (meaningful existing commits, but earlier stage commits
-are large; Step 5 changes 70 files). Existing history was not rewritten to disguise
-that limitation. The recommended mentor schedule/scorecard is not self-certified.
+The [final local build](docs/evidence/final/first-start-cold.json) passed in
+**6 minutes 40 seconds**, including three logins. D16 remains partial because the
+test used the same Docker host with upstream images available. D20 covers the
+live demonstration and D22 covers commit size and publication checks.
 
-## Tests and checks actually executed
+## First-start verification
+
+The [isolated clone](docs/evidence/final/first-start-local.json) used a byte-for-byte
+copy of `.env.example`, new volumes and locally available images. PostgreSQL, the
+API and the migration job generated their own keys. The browser workflow and all
+three role logins passed. Separate tests with supplied and generated credentials
+preserved the database digest, bcrypt hashes and previously issued tokens across
+`docker compose down` and a subsequent start. Outage tests on the isolated stack
+also verified database and Redis recovery and a successful second delivery
+attempt after Mailpit restarted.
+
+Docker tests passed for the backend (15), database (11), API (16) and notifications
+(5). Local frontend tests (19), TypeScript, Prisma validation and Compose validation
+also passed. A separate `npm audit` reported three high-severity findings
+(`decode-uri-component`, `minio`, `query-string`) and one moderate finding
+(`stream-json`). No dependency versions changed in this update.
+
+## Extension checks
+
+The isolated seven-service run passed 15 backend tests, 16 API tests, 11 database
+tests and 5 notification tests. The browser test covered screenshot upload and
+download. Redis expired and reloaded the dashboard counts. The run used cached
+dependencies after the online build stalled.
+
+Local checks passed for Compose configuration, Prisma validation, TypeScript,
+15 backend tests and 19 frontend tests.
+
+## Step 6 test results
 
 Commands below ran from the DeskFlow root; `.cmd` selects Windows npm. Each log is
 actual terminal output. Backend suites execute through the Dockerfile's db-tools
@@ -152,8 +174,7 @@ Frontend/API health returned 200; Swagger `/api/docs` returned 200, with 15 path
 
 SMTP stop/recovery preserved assignment/history and completed the same job on
 attempt 2. PostgreSQL stop produced health 503, then recovered. Redis stop made
-protected requests and worker readiness return 503, then both recovered. These
-were isolated-project outages, not interruptions to the user's development stack.
+protected requests and worker readiness return 503. Both recovered in the isolated project.
 Ordinary isolated `down`/`up` retained identical database/queue state and seed hashes.
 Deletion was then demonstrated only on explicitly verified disposable project
 volumes. The existing development volume was never deleted.
@@ -205,9 +226,6 @@ stretch feature is claimed. See [delivery limits](docs/notifications.md) and
 
 ## Failed attempts and corrections
 
-- Initial PDF extraction with the default host Python failed because `pypdf` was
-  absent. The available bundled Python extracted all nine pages; Poppler rendered
-  page 6. Font warnings did not prevent the legible inspection.
 - The first isolated Docker build failed with `npm ci` ECONNRESET during a
   host/network suspension. Its [log](docs/evidence/final/fresh-clone-interrupted.log)
   is preserved. A new isolated clone then passed in 349.88 seconds.
@@ -219,7 +237,7 @@ stretch feature is claimed. See [delivery limits](docs/notifications.md) and
   PATCH response, then asserts exact persisted history/comments. The application
   was not changed. [Failed assertion log](docs/evidence/final/browser-assertion-race.log)
   is retained; both subsequent full browser runs passed.
-- On the final session resume, Docker Desktop was stopped (engine pipe absent).
+- Docker Desktop was stopped (engine pipe absent).
   `docker desktop start` restarted the engine. `docker compose start --wait` was
   rejected as an unsupported flag before changing containers; plain
   `docker compose start postgres redis mailpit backend worker frontend` followed
@@ -232,9 +250,9 @@ stretch feature is claimed. See [delivery limits](docs/notifications.md) and
   confirmed the exact previous database/queue digest and seed hashes:
   [resumed state](docs/evidence/final/resumed-state.json).
 
-## Changes, commands and submission handoff
+## Step 6 changes and commands
 
-Changes are limited to:
+This stage covered the following files.
 
 - README and existing frontend/notification docs: final links, setup/recovery,
   verification controls and removal of obsolete stage wording.
@@ -243,23 +261,16 @@ Changes are limited to:
   exact persisted API/history/comment assertions.
 - Four audit helpers: `verify-fresh-clone.ps1`, `verify-outages.cjs`,
   `verify-demo-database.cjs`, `verify-security.cjs` under `scripts/`.
-- Required checklist, Docker explanation and this final report.
+- Requirements checklist, Docker verification and test results.
 - `.gitignore` allows only final-stage terminal evidence logs; private environments
   remain ignored. Sanitized JSON, actual terminal logs and browser PNGs are included.
 
-[The exact changed-file manifest](docs/evidence/final/changed-files.txt) includes
-every evidence artifact as well as source/docs. The test commands above, Docker
+The [file list](docs/evidence/final/changed-files.txt) covers the public project
+files for this stage. The test commands above, Docker
 commands in [Docker verification](docs/docker-verification.md) and executable audit
 helpers record the operations performed; output-capture wrappers are omitted from
-command examples. Text evidence is normalized to UTF-8/LF with trailing whitespace
-removed; results/error text are preserved. Screenshots are unmodified.
+command examples. Local paths in the logs are repository-relative. Test results,
+error messages and screenshots are unchanged.
 Additional final checks used `node --check` on each new `.cjs` helper, PowerShell's
 parser on the clone helper, local Markdown-link existence checks, checklist row
 counts and `git diff --check` (including the staged diff). All passed before commit.
-
-The repository
-contains the complete UI/API, Dockerfiles/Compose, schema/committed migration/ERD,
-Swagger, automated tests and documentation. Existing tests/builds pass; the three
-documented partial audit items remain visible. Final changes are committed locally
-after verification, without rewriting history or pushing to a remote. No next-stage
-work or optional application feature is included.

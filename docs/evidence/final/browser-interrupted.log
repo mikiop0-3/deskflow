@@ -30,8 +30,8 @@ Running 1 test using 1 worker
       85 |       await expect(employee).toHaveURL(/\/login$/);
       86 |       await login(
       87 |         employee,
-        at <project>\apps\frontend\e2e\workflow.spec.ts:84:22
-        at <project>\apps\frontend\e2e\workflow.spec.ts:83:5
+        at .\apps\frontend\e2e\workflow.spec.ts:84:22
+        at .\apps\frontend\e2e\workflow.spec.ts:83:5
 
     Error Context: test-results\workflow-real-browser-empl-5bdae-il-and-permission-workflows\error-context.md
 
@@ -41,8 +41,8 @@ Running 1 test using 1 worker
     e2e\workflow.spec.ts:7:1 › real browser: employee, agent, admin, email and permission workflows
 npm error Lifecycle script `test:e2e` failed with error:
 npm error code 1
-npm error path <project>\apps\frontend
+npm error path .\apps\frontend
 npm error workspace @deskflow/frontend@0.1.0
-npm error location <project>\apps\frontend
+npm error location .\apps\frontend
 npm error command failed
 npm error command C:\WINDOWS\system32\cmd.exe /d /s /c playwright test

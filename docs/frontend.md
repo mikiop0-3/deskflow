@@ -43,8 +43,13 @@ in login JSON, client bundles or localStorage.
   `X-DeskFlow-Request: 1`, and no cross-site Fetch Metadata. This prevents a foreign
   site from using the automatically attached cookie for mutations. The BFF does
   not enable cross-origin credential sharing.
-- JSON request bodies are limited to 128 KiB. Upstream requests have a 10-second
-  timeout, cannot follow redirects and disable caching. Authentication responses
+- The ticket detail page lists screenshots, newest first. Its upload form sends
+  one multipart `file` to `/api/backend/tickets/{id}/attachments`. Downloads pass
+  through the same session and ownership checks. The browser never contacts MinIO.
+- JSON request bodies are limited to 128 KiB. Only the screenshot route accepts
+  multipart data, up to 5 MiB plus 16 KiB for framing. Nest verifies the file
+  itself. Upstream requests time out after 10 seconds (30 for uploads),
+  cannot follow redirects and disable caching. Authentication responses
   are not cached. Connection errors expose no internal connection details.
 - Logout calls the existing Redis-backed Nest revocation endpoint before deleting
   the cookie. A failed revocation keeps the cookie and shows an error for retry.
@@ -67,7 +72,7 @@ explicit deployment configuration.
 
 ## Development and checks
 
-Start the existing Compose stack and populate its ignored root `.env` as described
+Start the Compose stack with the ignored root `.env` as described
 in the root README. To update only this stage's frontend:
 
 ```sh
@@ -86,7 +91,8 @@ process; shell variables make this explicit.
 
 `test:frontend` runs Vitest component and BFF integration tests. `test:ui` runs
 Playwright against the real Docker stack using installed Microsoft Edge, seeded
-accounts from the ignored root `.env`, and Mailpit. The browser runner is on the
+accounts and Mailpit. When the template has blank credentials, the test runner
+reads the generated values through the local Docker CLI. The browser runner is on the
 host; backend API/database tests run separately inside Docker. The UI test creates
 real demo tickets/comments and a random Employee account and intentionally leaves
 them for inspection. Repeated runs therefore add data. It does not reset volumes,
@@ -116,7 +122,6 @@ final browser demonstration uses real services.
   update committed, not that an email has already arrived.
 
 See [Step 5 verification](../STEP5_VERIFICATION.md) for executed checks and evidence.
-No charting, refresh tokens, dashboard caching or optional stretch goals are added.
 
 ## Final audit browser configuration
 

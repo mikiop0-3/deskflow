@@ -1,0 +1,62 @@
+{
+  "revision": "8a353f2a493e6026de26379fafe5e4ac3efe317e",
+  "project": "deskflow-verify-firstboot-7dc1-single",
+  "elapsedSeconds": 247.78,
+  "withinTenMinutes": true,
+  "environment": "Separate local Git clone on the same Docker host; existing Docker cache available, new project volumes and credentials.",
+  "frontendPort": 13152,
+  "backendPort": 14152,
+  "mailpitPort": 18152,
+  "services": [
+    {
+      "Service": "backend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "frontend",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "mailpit",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "minio",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "postgres",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "redis",
+      "State": "running",
+      "Health": "healthy"
+    },
+    {
+      "Service": "worker",
+      "State": "running",
+      "Health": "healthy"
+    }
+  ],
+  "templateUnchanged": true,
+  "verifiedRoles": [
+    "EMPLOYEE",
+    "AGENT",
+    "ADMIN"
+  ],
+  "frontendHealth": {
+    "status": "ok",
+    "frontend": "up"
+  },
+  "backendHealth": {
+    "status": "ok",
+    "api": "up",
+    "database": "up"
+  }
+}

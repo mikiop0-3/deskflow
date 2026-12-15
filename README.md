@@ -1,8 +1,7 @@
 # DeskFlow - full-stack help desk
 
-Stages 1-6 of the nine-page **DeskFlow Internship Project Assignment**. This npm
-workspace contains a NestJS API, a connected Next.js App Router frontend, and the Docker
-infrastructure described on assignment pages 4–7.
+This npm workspace contains a NestJS API, a Next.js App Router frontend and the
+Docker infrastructure for DeskFlow.
 
 Authentication, role/ownership authorization, tickets, comments, history and dashboard
 counts are implemented. Swagger is at http://localhost:4000/api/docs.
@@ -11,9 +10,8 @@ The frontend at http://localhost:3000 supports all three roles, ticket workflows
 comments/history, the support dashboard and Admin user management. See
 [frontend setup and security](docs/frontend.md).
 
-The final audit, executed checks and remaining limits are in
-[FINAL_VERIFICATION.md](FINAL_VERIFICATION.md). Use the
-[requirements checklist](docs/requirements-checklist.md).
+See the [requirements checklist](docs/requirements-checklist.md) and
+[verification results](FINAL_VERIFICATION.md) for test evidence and known limitations.
 
 ## Prerequisites
 
@@ -30,33 +28,40 @@ Run all commands from this directory. Copy the environment template:
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On Linux/macOS, use `test -f .env || cp .env.example .env`. Replace the placeholder
-`POSTGRES_PASSWORD` in a newly copied `.env`
-with a private, URL-safe local password before starting. The example password is
-only a placeholder. `.env` is ignored by Git and excluded from every Docker build.
-Every environment variable is described in `.env.example`.
-
-Also set `JWT_SECRET` to a private random value of at least 32 bytes. Generate it
-locally with `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
-and save it only in `.env`. `JWT_TTL_SECONDS` defaults to 900 (allowed: 300–3600).
-The API refuses to start with a missing/short secret.
-
-Before the first startup, also supply `SEED_ADMIN_EMAIL`, `SEED_AGENT_EMAIL`,
-`SEED_EMPLOYEE_EMAIL` and their corresponding `SEED_*_PASSWORD` values in `.env`.
-The template emails are examples; passwords are intentionally blank. Use three
-distinct passwords from a password manager, each at least 16 characters and at
-most 72 UTF-8 bytes. To generate a random URL-safe password locally, run this and
-paste its output into your private `.env` (repeat once per account):
+On Linux/macOS, use `test -f .env || cp .env.example .env`. Keep an existing
+`.env` and its volumes. For a new installation, leave the template unchanged.
 
 ```sh
-node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"
+docker compose up
 ```
 
-The one-off `migrate` service deploys committed SQL and seeds before the API starts.
-Missing/invalid seed credentials or an existing account role conflict make it fail
-and prevent a fresh API startup. Inspect `docker compose logs migrate`, correct
-`.env`, then retry `docker compose up --detach --wait`. No manual database editing
-is needed for a fresh clone. Seed passwords never enter builds or API/worker envs.
+Open [DeskFlow](http://localhost:3000) when the frontend is healthy. The
+`migrate` container deploys both migrations and seeds the accounts before the API
+starts. An exit code of 0 is expected for that container.
+
+### Local sign-in
+
+Use the following commands in a **private second terminal** to display one password
+at a time. Avoid recording or sharing the output. If you set your own seed credentials
+before startup, use those values instead.
+
+| Role | Default email | Retrieve the password |
+| --- | --- | --- |
+| Employee | `employee@example.test` | `docker compose run --rm --no-deps migrate printenv SEED_EMPLOYEE_PASSWORD` |
+| Agent | `agent@example.test` | `docker compose run --rm --no-deps migrate printenv SEED_AGENT_PASSWORD` |
+| Admin | `admin@example.test` | `docker compose run --rm --no-deps migrate printenv SEED_ADMIN_PASSWORD` |
+
+These commands read the migration container's configuration. They do not query,
+reset or recover a changed database password. New users can also register as
+Employees. Registration requires at least 6 characters with an uppercase letter,
+a digit and a symbol, up to 72 UTF-8 bytes. Existing passwords still work.
+
+For a local presentation, `SEED_DEMO_MODE=true` in the private `.env` allows
+the three seed accounts to share a password and use the shorter registration
+minimum. Single-quote values containing `#`. Leave this off for normal use.
+Seeding never changes the password of an existing account.
+
+### Other startup and logging commands
 
 ```sh
 docker compose up --build --detach --wait
@@ -68,7 +73,7 @@ docker compose down
 Equivalent npm scripts are `npm run up`, `npm run ps`, `npm run logs`, and
 `npm run down`. To follow one service: `npm run logs -- backend`.
 
-For an existing Step 4 installation, preserve `.env`, its credentials and volumes.
+For frontend-only updates, keep the existing `.env` and volumes.
 `FRONTEND_URL` defaults to `http://localhost:3000`; Compose passes this to the frontend
 as `APP_ORIGIN` and to the backend for CORS. Update only the frontend:
 
@@ -94,12 +99,33 @@ HTTP 503 with `{"status":"error","api":"up","database":"down"}` without driver
 details or credentials. The request is bounded to two seconds; database connection
 and query timeouts are also configured on the PostgreSQL adapter.
 
+## Dashboard caching and screenshots
+
+After upgrading, keep your existing `.env` and volumes. From the repository root,
+run `docker compose up --build --detach --wait`. The one-off job applies the
+additive attachment migration. MinIO generates a local storage credential
+automatically. No new password or exposed port is required for screenshots.
+
+1. As an Employee, open a ticket you own. Under **Screenshots**, choose a PNG
+   or JPEG and select **Attach screenshot**. The limit is 5 MiB and 24 megapixels
+   per image. Remove private information first. The original file is stored.
+2. As an Agent or Admin, open that ticket and download the screenshot.
+   Another Employee cannot list, upload or download its files.
+3. Open the support dashboard. Nest caches the five counts in Redis for 60 seconds.
+   Creating or updating a ticket invalidates them after the database write succeeds.
+   Refresh the dashboard to read the current counts or wait for its 30-second poll.
+   For the default key, `docker compose exec redis redis-cli ttl deskflow:dashboard:counts`
+   shows remaining seconds, or `-2` when the cache is absent.
+
+See [API details and failure handling](docs/api.md). Earlier verification reports
+describe the six-service core before these two extensions.
+
 ## Architecture
 
 ```text
 localhost:3000 -> frontend ----> backend <- localhost:4000
-                                  |
-                               postgres (named volume)
+                backend ----> postgres (named volume)
+                backend ----> minio (private screenshots)
 
                 backend ----> redis <---- worker ----> mailpit
                                                          ^
@@ -114,9 +140,9 @@ The browser calls the same-origin Next.js BFF at `/api/backend/*`; Next uses the
 private `http://backend:4000` address and forwards the HttpOnly session as a Bearer
 token. No JWT is stored in localStorage or returned to browser JavaScript.
 
-The six running services and one-off migration job share a project-scoped,
+The seven running services and one-off migration job share a project-scoped,
 internal Docker bridge network. Service
-DNS names (`postgres`, `redis`, `backend`, `mailpit`) resolve inside that network.
+DNS names (`postgres`, `redis`, `backend`, `mailpit`, `minio`) resolve inside that network.
 Frontend, API, and Mailpit also join an edge bridge so Docker can publish their
 ports to the host. Only their UI/API ports are published, bound to loopback.
 PostgreSQL, Redis, worker health, and SMTP ports are not published. Services with
@@ -132,19 +158,24 @@ infrastructure services explicitly run as `postgres`, `redis`, or UID 1000.
 The root `.dockerignore` and Dockerfile-specific ignore files exclude secrets,
 host dependencies, Git metadata, and generated output.
 
-The backend runtime install also omits optional dependencies, keeping Prisma's
+The Docker builds share an npm download cache and use the committed lockfile.
+The backend installs production dependencies after the first install has populated
+the cache. Run `npm audit` separately to check dependency advisories.
+
+The backend runtime install omits optional dependencies and copies Sharp's
+platform-specific image decoders from the dependency stage. This keeps Prisma's
 optional CLI/TypeScript peers out of the image. BullMQ uses the JavaScript fallback
 for optional native acceleration. The root package narrowly overrides Prisma
 config's `effect` dependency to patched version 3.22.1; generation and validation
 are checked with that version.
 
 The separate non-root `db-tools` target includes the CLI and compiled seed/test
-tools. Its `migrate` service exits successfully after setup; it is not a seventh
-long-running server. Inspect completed jobs with `docker compose ps --all`.
+tools. Its `migrate` service exits successfully after setup.
+Inspect completed jobs with `docker compose ps --all`.
 
 ## Schema, migration and seed
 
-See [the Mermaid ERD and database design](docs/database.md) for all five models,
+See [the Mermaid ERD and database design](docs/database.md) for all six models,
 cardinalities, indexes, delete policies and authorization design notes.
 Users default to `EMPLOYEE`; tickets default to `OPEN` and `MEDIUM`. Public
 registration rejects a role field and explicitly assigns `EMPLOYEE`;
@@ -166,7 +197,7 @@ stable after initial setup. Login accepts these seed credentials. If an Admin la
 changes a seed account role, the seed intentionally reports a role conflict; it will
 not undo that role change. Resolve this deliberately before rerunning startup setup.
 
-The generated migration and `migration_lock.toml` are committed under
+The migrations and `migration_lock.toml` live under
 `apps/backend/prisma/migrations/`. Generate later migrations using `prisma migrate
 dev` against a disposable development database; review and commit SQL, then use
 `prisma migrate deploy` for startup. Do not replace migration history with `db push`,
@@ -176,14 +207,23 @@ delete applied migrations, or reset the existing named volume.
 
 `postgres_data` and `redis_data` are project-scoped named volumes. The PostgreSQL
 volume mounts at `/var/lib/postgresql/data`; Redis uses AOF and `noeviction` for
-queue durability. Ordinary `docker compose down` preserves both volumes.
-**`docker compose down -v` deletes this project's database and queue data.**
+queue durability. `minio_data` holds file contents and `minio_key` holds the private
+local storage credential. Keep these volumes together with the PostgreSQL metadata.
+Ordinary `docker compose down` preserves all seven volumes.
+**`docker compose down -v` deletes the database, jobs, screenshots and generated keys.**
 Do not use that command unless you intend a complete local reset.
 
-PostgreSQL credentials initialize an empty volume only. Editing `.env` later does
-not rotate an existing database password. Compose derives `DATABASE_URL` from the
-three PostgreSQL variables; use URL-safe values as documented in the template.
-Real secrets must stay outside Git and Docker build arguments.
+For local development, a blank password on an empty PostgreSQL volume creates
+a random password in `postgres_key`. The API and migration job mount it read-only.
+The API uses `jwt_key` for signing. Only the migration job can read `seed_key`,
+which derives separate passwords for the three roles. The database stores bcrypt
+hashes. Startup leaves `.env` unchanged. Anyone with access to the Docker daemon
+can read local secrets, so use this setup on a trusted development machine.
+
+Explicit values take precedence. See [.env.example](.env.example) for the accepted
+formats. Changing the configuration cannot rotate an existing database password
+or reseed an existing account with a new password. Restore the original credentials
+or volumes if they are missing. Keep secrets outside Git and Docker build arguments.
 
 ## Local checks
 
@@ -228,8 +268,8 @@ npm run test:notifications
 ```
 
 The database suite creates and drops only a randomly named `deskflow_verify_*`
-database on the existing PostgreSQL server. It deploys the real migration twice,
-verifies bcrypt hashes and seed idempotency/concurrency, checks defaults, all seven
+database on the existing PostgreSQL server. It deploys the migrations twice,
+verifies bcrypt hashes and seed idempotency/concurrency, checks defaults, all nine
 foreign keys, uniqueness, enums, delete restrictions and indexes. It needs
 `CREATEDB` permission, available in local Compose. Test credentials are generated
 in memory; main DeskFlow data is not modified.
@@ -237,11 +277,12 @@ in memory; main DeskFlow data is not modified.
 The API e2e suite creates a separate `deskflow_api_*` database, deploys the committed
 migration, seeds ephemeral credentials, starts the real Nest HTTP app, and tests
 permissions, validation, JWT/logout, role changes, history rollback, concurrency,
-pagination and dashboard counts. Its Redis keys use a random namespace. Both are
-cleaned afterward; tests never flush Redis or reset the main database.
+pagination, Redis cache expiry and invalidation, and private screenshot access.
+Its Redis keys use a random namespace. It removes the test object by UUID and
+cleans up its database and Redis keys.
 
 Run `npm run test:ui` with the stack running for the real Playwright/Edge browser
-workflow. This uses the seed credentials from the ignored root `.env` and leaves
+workflow. This uses configured or locally generated seed credentials and leaves
 demo data for inspection. See [frontend testing](docs/frontend.md) and
 [Step 5 verification](STEP5_VERIFICATION.md) for details and evidence.
 
@@ -262,10 +303,9 @@ docker compose exec frontend id
 
 ## Scope and readiness
 
-Step 6 completes the technical audit and submission preparation. Core features are
-implemented and tested; a live supervisor demonstration and an independently timed
-cold setup on another machine remain human/environment verification. No optional
-attachments, refresh tokens, charts, caching or other stretch goals were added.
+The current extensions cover dashboard caching and screenshot attachments.
+The original Step 6 evidence predates both. Startup time on a separate clean
+machine has not been measured.
 
 When an Agent/Admin assigns a ticket, inspect its history and the email in
 http://localhost:8025. The worker retries SMTP failures three times with exponential
@@ -281,30 +321,24 @@ docs/database.md     Detailed Mermaid ERD and database design
 docs/frontend.md     Frontend routes, session security and testing
 docs/step5/          Browser screenshots and sanitized evidence
 scripts/verify-runtime-state.cjs Read-only seed/persistence digest check
-docker-compose.yml  Six running services plus migration/seed startup job
+docker-compose.yml  Seven running services plus migration/seed startup job
 .env.example        Documented local configuration template
 package-lock.json   Shared reproducible npm dependency graph
 VERIFICATION.md     Exact verification commands, results, and limitations
 STEP2_VERIFICATION.md Database stage changes, commands and verification
 STEP5_VERIFICATION.md Frontend changes, commands, browser evidence and limitations
-FINAL_VERIFICATION.md Final audit, checks, limits and submission readiness
+FINAL_VERIFICATION.md Test results and known limitations
 docs/evidence/final/ Actual final-stage logs, screenshots and sanitized evidence
 ```
 
 ## Final Docker verification and troubleshooting
 
-The normal startup needs only Docker after `.env` is configured: `docker compose up
---build --detach --wait`. The one-off migration job creates the schema and seeds
+For a detached start, use `docker compose up --build --detach --wait` after
+copying the template. The one-off migration job creates the schema and seeds
 accounts without manual SQL. Tests, CLI generation and migrations use the backend
 Dockerfile's db-tools target; runtime images omit development tools. Image tags
 use `DESKFLOW_VERSION` (default `0.1.0`). See the measured
 [image comparison, fresh clone, networking and recovery checks](docs/docker-verification.md).
-
-The isolated clone reached six healthy services in 349.88 seconds on the same
-Docker host with cache available. This is evidence for that run, not a guarantee
-for an uncached machine or slow network. A prior network/suspension interruption
-failed and is retained in the report. Do not bypass blank seed credentials or use
-published passwords to make setup appear simpler.
 
 For a repeatable isolated audit, use PowerShell 7 and Docker Compose supporting
 `!override` (tested with v2.40.3). The destination must not exist:
@@ -313,13 +347,15 @@ For a repeatable isolated audit, use PowerShell 7 and Docker Compose supporting
 ./scripts/verify-fresh-clone.ps1 -Destination 'C:/path/to/new-verification-clone'
 ```
 
-It clones the current committed Git state, generates private credentials in the
-clone's ignored `.env`, uses a distinct project/image tag, maps 3100/4100/8125 and
-creates its own named volumes. It never overwrites the development `.env` or uses
-its PostgreSQL volume. It leaves the test stack available for inspection; its
-console evidence records time and health without secrets. Run from the isolated
-clone with both Compose files when stopping it. Never copy a destructive cleanup
-command to the development directory.
+Add `-ColdBuild` to rebuild application layers with an isolated npm cache.
+The Docker host may already have the upstream base images. The helper fails if
+the checkout, startup and login checks together exceed ten minutes.
+
+It clones the current committed Git state, copies the template unchanged and
+isolates ports (3100/4100/8125), origins, image tags and volumes with a local
+Compose override. It checks seven services, the database, the environment file
+and elapsed time, including a login and profile request for each role. Run
+`docker compose down` from that isolated clone when done.
 
 Use `docker compose ps --all` and `docker compose logs migrate` for startup failures.
 Check missing credentials and seed-role conflicts first. If an existing volume's

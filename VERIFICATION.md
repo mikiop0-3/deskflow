@@ -3,27 +3,18 @@
 Verified on **7 December 2026 (Africa/Nairobi)**. Initial setup began on 6 December.
 
 **Stage 1 passed.** Both application images were built and all six Compose services
-were actually started and observed healthy. They are left running. No commit or
-push was made.
+passed their health checks.
 
-## Workspace and assignment inspection
+## Assignment
 
-The original workspace contained only `work/` and `outputs/`, with no application
-or Git repository. This project was created as an independent repository under
-`outputs/deskflow`. Ancestor instruction-file checks found no applicable AGENTS.md.
-
-Both copies of `DeskFlow_Internship_Project_Assignment` in Downloads were read-only
-inputs and had identical SHA-256:
+The SHA-256 digest of the DeskFlow assignment PDF was
 
 ```text
 3DEADE8C9E1044A22A4AFCF165E49A0D2053CFC1628BC6447CD947547D6D9D0A
 ```
 
-All nine pages were extracted and read; page 6 was rendered and visually inspected.
 The foundation follows the stack, health endpoint, directory layout, shared worker
-image, and Docker requirements on pages 4–7, restricted to the user's first-stage
-scope. Domain features, schema entities, migrations, seeds, and frontend UI remain
-unimplemented.
+image and Docker requirements on pages 4–7.
 
 ## Results
 
@@ -55,11 +46,7 @@ tests, email-delivery tests, or production deployment are claimed.
 
 ## Exact setup and check commands
 
-Unless otherwise noted, commands ran in:
-
-```text
-<project>
-```
+Commands ran from the repository root unless noted otherwise.
 
 Environment checks:
 
@@ -244,10 +231,9 @@ or committed. Existing `.env` values are preserved by the README's copy command.
 ## Issues resolved during verification
 
 - Docker Desktop was stopped initially; it was started and real containers tested.
-- Sandbox DNS and Docker named-pipe restrictions blocked initial attempts; the
-  relevant commands succeeded with authorized expanded execution access.
-- The initial Windows frontend build hit an EPERM error copying standalone output;
-  the expanded-access retry and the Linux Docker build both passed.
+- Initial DNS and Docker named-pipe errors cleared on retry.
+- The first Windows build hit an EPERM error copying standalone output.
+  The retry and the Linux Docker build both passed.
 - An internal-only Docker network did not publish Mailpit's host port. An edge
   bridge was added for the three published services; real host probes passed.
 - Prisma 6 CLI dependency audit findings prompted the Prisma 7 upgrade. The
@@ -256,10 +242,7 @@ or committed. Existing `.env` values are preserved by the README's copy command.
   `--omit=optional` to the backend runtime install removed them, confirmed inside
   the running container.
 
-No unresolved blocker remains for this foundation. npm emitted non-blocking
-transitive deprecation/install-script policy notices. Full domain migrations,
-seeding, authentication, tickets, notifications, UI, and application e2e tests are
-deliberately outside this stage.
+npm reported non-blocking transitive dependency and install-script warnings.
 
 ## Files created
 

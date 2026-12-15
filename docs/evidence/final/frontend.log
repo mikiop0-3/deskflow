@@ -7,7 +7,7 @@
 > vitest run
 
 
- RUN  v5.1.2 <project>/apps/frontend
+ RUN  v5.1.2 ./apps/frontend
 
 
  Test Files  2 passed (2)

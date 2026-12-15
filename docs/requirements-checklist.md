@@ -2,15 +2,12 @@
 
 Source: the original **DeskFlow Internship Project Assignment**, nine pages,
 SHA-256 `3DEADE8C9E1044A22A4AFCF165E49A0D2053CFC1628BC6447CD947547D6D9D0A`.
-All nine pages were reread; the Docker requirements on page 6 were also rendered
-and inspected. The application baseline is `43629c8`; Step 6 adds verification and
-submission documentation rather than new application features.
+The core test logs cover the six-service build at `43629c8`. The two extensions
+are listed separately below.
 
-**PASS** means implementation and cited evidence satisfy the bounded requirement.
-**PARTIAL** identifies an explicit verification/scope limit. **FAIL** means a known
-mandatory requirement is missing or a required check currently fails. A PASS is
-not a certification for arbitrary deployment environments. Historical failed runs
-are retained and explained in [FINAL_VERIFICATION](../FINAL_VERIFICATION.md).
+**PASS** indicates supporting evidence. **PARTIAL** indicates incomplete coverage.
+**FAIL** indicates a requirement that the tested setup did not meet.
+See [verification results](../FINAL_VERIFICATION.md) for the test conditions.
 
 Evidence abbreviations link to actual final-stage runs:
 [UNIT](evidence/final/backend-unit.log), [API](evidence/final/api-e2e.log),
@@ -53,13 +50,13 @@ Paths in this section are relative to `apps/backend/` unless stated otherwise.
 | B07 TicketHistory: ticket/actor/field/oldValue/newValue/createdAt | PASS | Same schema/migration; `src/tickets/tickets.service.ts` | DB foreign keys; exact browser-event DB assertions | Historical assignee names may display IDs |
 | B08 Committed migrations, FKs and status/assigneeId/createdAt indexes | PASS | `prisma/migrations/20261207000000_initial_schema/migration.sql`, schema | DB tests inspect all seven FKs, uniqueness, indexes and restrictive deletes | Deploy uses committed SQL; no `db push` |
 | B09 Seed Admin/Agent/Employee and categories idempotently | PASS | `prisma/seed.ts`, `seed-data.ts`, `prisma.config.ts` | DB seed/concurrency tests; fresh migrate logs; state digest | Existing passwords/roles are preserved; role conflict fails safely |
-| B10 ERD showing relationships | PASS | Repository `docs/database.md` | Compared Mermaid entities, cardinalities and FKs with schema/migration | Mentor's oral explanation remains a human assessment |
+| B10 ERD showing relationships | PASS | Repository `docs/database.md` | Compared Mermaid entities, cardinalities and FKs with schema/migration | The ERD also covers screenshot metadata |
 | B11 Status/assignment and history are one transaction | PASS | `src/tickets/tickets.service.ts` | API trigger-induced history failure rolls back ticket; concurrent transition test; UNIT post-commit enqueue test | PostgreSQL transaction does not include Redis/SMTP |
 | B12 Role guard and Employee ownership on backend | PASS | `src/security/guards.ts`, `access.ts`, `tickets.service.ts` | API direct requests reject unauthorized/other-owner actions | Already authenticated in-flight requests may finish after a role change |
 | B13 Redis/BullMQ producer, separate worker, Nodemailer/Mailpit | PASS | `src/notifications/*`, `src/worker.ts`, repository Compose | QUEUE, UI and fresh UI actual emails/jobs | Worker uses the same backend runtime image |
 | B14 Three retries with backoff | PASS | `src/notifications/notification.queue.ts`, `email.processor.ts` | QUEUE proves initial + exactly 3 retries, recovery and retry exhaustion | Exponential defaults 10/20/40 seconds; failed jobs require operator review |
 | B15 class-validator, global validation and consistent errors | PASS | `src/common/http.ts`, DTOs, `common/dto.ts` | API malformed/unknown/identity-field rejection and sanitized failure tests | Health intentionally retains its infrastructure-specific response |
-| B16 All endpoints in Swagger with Bearer auth | PASS | Controller response/operation decorators, `src/common/http.ts`, `common/api.ts`, `common/responses.ts` | Live `/api/docs` 200; 15 paths/18 operations with summaries; Bearer scheme and API tests | API documentation version remains 0.4.0; application package tag is 0.1.0 |
+| B16 All endpoints in Swagger with Bearer auth | PASS | Controller response/operation decorators, `src/common/http.ts`, `common/api.ts`, `common/responses.ts` | Live `/api/docs` 200; 18 operations in the core build and 21 with attachments; Bearer scheme and API tests | API documentation version remains 0.4.0; application package tag is 0.1.0 |
 | B17 Helmet, restricted CORS, login limit, safe logs | PASS | `src/common/http.ts`, `security/guards.ts`, `redis.service.ts`, `main.ts` | API Helmet/CORS/429/Redis fail-closed checks; security scan | BFF users share one backend IP limit; local HTTP only |
 | B18 GET /health checks API and database; Docker probes it | PASS | `src/health/*`, repository Compose | UNIT success/failure/timeout; live health; isolated PostgreSQL outage | Readiness is not an uptime guarantee |
 | B19 Ticket service unit tests and login/create/ownership e2e | PASS | `test/tickets.unit.test.ts`, `test/api.e2e.test.ts` | UNIT 12 and API 14 reported tests, including parent test | API suite substitutes no business database; uses disposable real PostgreSQL |
@@ -76,7 +73,7 @@ Paths are relative to `apps/frontend/` unless stated otherwise.
 | W04 TanStack Query for server data/cache/pagination/mutations/invalidation | PASS | `components/providers.tsx`, data page components | FRONT and UI mutations; source review of query invalidation and role changes | Data is refreshed on focus/poll rather than realtime push |
 | W05 RHF + Zod login/register/new-ticket validation | PASS | `auth-form.tsx`, `create-ticket.tsx`, `lib/schemas.ts` | FRONT validation tests and real UI submissions | Backend repeats all security validation |
 | W06 Central Fetch/Axios client with environment API base/error handling | PASS | `src/lib/api.ts`, `src/lib/server/proxy.ts`; Compose environment | FRONT proxy tests and both real origins 3000/3100 | Browser uses a fixed same-origin BFF path; server destination is environmental |
-| W07 All required auth/ticket/detail/dashboard/Admin users pages | PASS | `src/app/login`, `register`, `(desk)/*`; feature components | UI/FRESH-UI eight steps through all required workflows | No unrequested profile editor/category screen/charts |
+| W07 All required auth/ticket/detail/dashboard/Admin users pages | PASS | `src/app/login`, `register`, `(desk)/*`; feature components | UI/FRESH-UI eight steps through all required workflows | Profile editing and category management are outside scope |
 | W08 Loading/empty/error states on server-data pages | PASS | `components/shared.tsx` and every data component | FRONT deterministic loading/empty/error tests; UI empty/403/404; source review of all query branches | Every possible network failure on every page was not individually simulated in a browser |
 | W09 Server state not duplicated in a global store; small UI state local | PASS | TanStack provider, local dialog/filter/page state | Source review; no extra store dependency | Session-navigation guard is UI control state, not copied API data |
 | W10 Secure session handling and backend-enforced role controls | PASS | BFF, providers, app-shell, role-aware pages; existing Nest guards | FRONT cookie/CSRF/allowlist/upstream/logout failures; UI cookie, expiry, revocation, ownership, roles | HTTPS cookie configuration unit-tested; no deployed TLS end-to-end test |
@@ -85,39 +82,33 @@ Paths are relative to `apps/frontend/` unless stated otherwise.
 
 | ID / requirement | Status | Implementing files | Evidence | Limitation |
 | --- | --- | --- | --- | --- |
-| D01 Six-service architecture; frontend 3000/API 4000/Mailpit 8025 | PASS | `docker-compose.yml` | Existing project health and real browser workflow | Isolated clone intentionally maps alternate host ports to avoid collision |
+| D01 Six core services; frontend 3000/API 4000/Mailpit 8025 | PASS | `docker-compose.yml` | Existing project health and real browser workflow | Isolated clone intentionally maps alternate host ports to avoid collision |
 | D02 Worker uses backend image, different startup command | PASS | Compose `x-backend-image`, worker command; backend Dockerfile | Runtime image identity/config check; actual email delivery | Worker health port stays private |
 | D03 Backend multi-stage/non-root/production-only final dependencies | PASS | `apps/backend/Dockerfile` | Image inspection and runtime dependency check in `docker-verification.md` | db-tools/build stages deliberately retain dev tools; they are not production runtime |
 | D04 Frontend multi-stage, standalone, non-root | PASS | `apps/frontend/Dockerfile`, `next.config.mjs` | Real production image/build, UID/dependency inspection, browser test | Standalone contains traced Next runtime internals |
 | D05 .dockerignore excludes dependencies/Git/env/build artifacts | PASS | Root and Dockerfile-specific `.dockerignore` files | Source review, actual Docker builds, runtime inspection | Public `.env.example` is excluded from image contexts too |
 | D06 Private network, service DNS, no public DB/Redis | PASS | Compose internal `deskflow` bridge and edge bridge | Fresh workflow traverses all services; network/port inspection | UI/API/inbox mappings are localhost only; remote TLS is outside local setup |
 | D07 Named PostgreSQL volume | PASS | Compose `postgres_data` mount | Isolated before/after data digests and volume inspection | Volume deletion destroys data; not a backup |
-| D08 Health checks and healthy startup dependencies | PASS | Compose healthchecks/depends_on | Fresh startup six healthy; migrate exits 0 first; dependency outage checks | `depends_on` governs startup, not continuous supervision |
-| D09 Migrate deploy + seed before API | PASS | Compose migrate/db-tools CMD; backend scripts | Fresh migration/seed terminal evidence; DB migration suite | Credentials must be configured before startup |
+| D08 Health checks and healthy startup dependencies | PASS | Compose healthchecks/depends_on | Seven healthy services including MinIO. Migration completed before API startup. | Startup conditions do not supervise later outages. |
+| D09 Migrate deploy + seed before API | PASS | `docker-compose.yml`, `apps/backend/docker/start.sh`, `docker/postgres/start.sh` | Both migrations applied. All three seed accounts passed login and profile checks. | Keep the original credentials and key volumes with the database. |
 | D10 Documented environment/no committed secrets or hardcoded Docker secrets | PASS | `.env.example`, README, ignores; security-check script | Reachable-history/worktree/log scan and source review | Pattern/known-value scans are bounded, not universal secret detection |
 | D11 up/down/logs/migrate/seed/test commands | PASS | Root `package.json`, README | Executed commands and recorded logs | Host npm optional for Docker-only startup |
 | D12 Unit/e2e inside backend container with isolated test database | PASS | db-tools target; root test scripts; backend test suites | Committed UNIT/API/DB/QUEUE terminal evidence | Tooling target comes from backend Dockerfile; production runtime omits dev tools |
-| D13 Debug with logs/exec/ps | PASS | README, FINAL_DEMO, audit scripts | Actual logs, `id`, health/DNS/queue/DB inspections | Human troubleshooting confidence assessed at mentor demo |
+| D13 Debug with logs/exec/ps | PASS | README, audit scripts | Logs, `id`, health, DNS, queue and database checks | Commands depend on the running services |
 | D14 Version tags and before/after multi-stage image size comparison | PASS | Compose image tags; Docker build targets; `docs/docker-verification.md` | Measured build-stage versus final runtime bytes in image evidence | Measures build-stage removal, not a historical single-stage release or compressed transfer size |
 | D15 Data survives down/up; explain down -v | PASS | Named volumes; persistence verification and demo docs | Isolated project data digest and volume lifecycle evidence | Only disposable verification volumes are eligible for deletion; development volumes preserved |
-| D16 Fresh clone starts within ten minutes | PARTIAL | README, `scripts/verify-fresh-clone.ps1` | Actual clean local clone: 349.88 seconds to six healthy; fresh UI passed | Same host with Docker cache available, not a clean second machine. First attempt interrupted by network/suspension |
-| D17 Repository includes complete UI/API/Docker/schema/migrations/ERD/Swagger | PASS | `apps/*`, Compose, schema/migrations, docs/database.md | Source manifest, builds, tests and live Swagger | Local Git repository; no publishing/push requested |
+| D16 Fresh clone starts within ten minutes with an unchanged environment template | PARTIAL | `.env.example`, `scripts/verify-fresh-clone.ps1`, `scripts/verify-logins.cjs` | [400.29 seconds](evidence/final/first-start-cold.json) with fresh volumes, uncached application layers, an empty npm cache and all three logins. | Local timing passed. This host had upstream images available. A separate clean machine remains unverified. |
+| D17 Repository includes complete UI/API/Docker/schema/migrations/ERD/Swagger | PASS | `apps/*`, Compose, schema/migrations, docs/database.md | Source manifest, builds, tests and live Swagger | Repository contents reviewed locally |
 | D18 README prerequisites/env/Docker/tests/seed accounts/architecture | PASS | README, linked API/frontend/notification/Docker docs | Fresh-clone setup follows configuration and startup instructions | No real passwords published; users supply their own secret values |
 | D19 Container test terminal output/screenshots included | PASS | `docs/evidence/final/*.log` and browser PNGs/JSON | Actual final-stage evidence, including failed/interrupted runs | Screenshots do not replace assertions; no tokens/forms recorded |
-| D20 Final 10-15 minute demonstration | PARTIAL | Browser workflow | Automated browser test | Live demonstration pending |
+| D20 Final 10–15 minute demonstration | PARTIAL | `apps/frontend/e2e/workflow.spec.ts` | Automated browser workflow | Live demonstration pending |
 | D21 No plaintext stored passwords/frontend-only auth/monolithic backend/mock final data/root runtimes | PASS | Auth/guards/modular source, real client, Dockerfiles | DB/API/UI/runtime inspections and tests | Mock responses exist only in deterministic unit/component tests |
-| D22 Small, meaningful Git commits; no failing-test push | PARTIAL | Existing staged baseline history and final audit commit | Git log/status, final tests, secret scan | Commit messages are meaningful, but prior feature-stage commits are large (Step 5: 70 files). Existing history is preserved; no remote push performed |
+| D22 Small, meaningful Git commits; no failing-test push | PARTIAL | Local development history | Git log/status, final tests, secret scan | Commit messages are meaningful, but prior feature-stage commits are large (Step 5: 70 files). Remote checks pending |
 
-The recommended two-week schedule, daily mentor check-ins and week-one review on
-page 7 are human planning guidance; this audit does not invent retrospective
-attendance or mentor approval. Page 8's weighted scorecard is a rubric, not a score
-this implementation awards itself.
+## Optional features
 
-The explicitly optional attachments/MinIO, refresh tokens, search/charts, dashboard
-caching, extra email triggers, development hot reload override, production override
-and backup-script stretch goals are excluded. The isolated port override is only
-a verification fixture, not a new development/deployment feature.
+- **Screenshot attachments** use private MinIO storage. See [upload validation](../apps/backend/src/attachments/screenshot.ts) and the [API tests](../apps/backend/test/api.e2e.test.ts).
+- **Dashboard caching** uses a [60-second Redis cache](../apps/backend/src/dashboard/dashboard.cache.ts) with invalidation on ticket creation and updates. See the [cache tests](../apps/backend/test/stretch.unit.test.ts).
 
-Technical readiness and any remaining limits are stated in
-[FINAL_VERIFICATION.md](../FINAL_VERIFICATION.md); this checklist does not claim
-unqualified 100% compliance.
+Refresh tokens, title search, charts, additional email triggers, development and
+production Compose overrides and automated database backups are outside this build.

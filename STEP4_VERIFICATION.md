@@ -1,8 +1,6 @@
 # Step 4 - Redis/BullMQ assignment email notifications
 
-Verified **8 December 2026 (Africa/Nairobi)** in the existing `outputs/deskflow`
-repository, from clean Step 3 baseline `2dad1a8`. The assignment's extracted nine
-pages, actual schema, ticket transaction, worker, tests and Compose were inspected.
+Verified **8 December 2026 (Africa/Nairobi)** against Step 3 baseline `2dad1a8`.
 
 ## Implementation
 
@@ -107,15 +105,7 @@ across normal PostgreSQL/Redis/backend/worker restart.
 
 ## Exact commands executed
 
-Working directory:
-
-```text
-<project>
-```
-
-Source inspection included `git status --short`, `git log -2 --oneline`, `rg --files`,
-instruction-file searches, assignment text searches and reads of the actual worker,
-ticket service, Prisma schema, tests, Dockerfile, Compose and environment example.
+Commands ran from the repository root.
 
 ```powershell
 npm.cmd install --save-exact nodemailer --workspace @deskflow/backend --fetch-retries=0 --no-fund
@@ -197,8 +187,7 @@ git log -2 --oneline
 ```
 
 The reused staged-file secret checker compares every tracked file against actual
-database/seed passwords and JWT secret, and rejects real environment files. No push
-is performed. The local commit is created only after checks pass.
+database and seed passwords and the JWT secret. It also rejects private environment files.
 
 ## Limitations and resolved issues
 
@@ -218,9 +207,6 @@ is performed. The local commit is created only after checks pass.
   existing pg query-scheduling deprecation warning remains nonblocking; tests passed.
 - Mailpit content was verified through its actual HTTP API, not a browser screenshot.
   No separate-machine fresh clone or external SMTP provider was tested.
-
-**No remaining Step 4 blocker.** The two requested demo tickets/emails are retained.
-Frontend pages, dashboard UI and stretch goals remain unimplemented. Stop after Step 4.
 
 ## Exact files changed
 

@@ -1,7 +1,6 @@
 # Step 2 — database design, migrations and seeding
 
-Verification completed **8 December 2026 (Africa/Nairobi)** in the existing
-`outputs/deskflow` repository. No new project or frontend feature was created.
+Verification completed **8 December 2026 (Africa/Nairobi)**.
 
 ## Delivered
 
@@ -20,10 +19,7 @@ Verification completed **8 December 2026 (Africa/Nairobi)** in the existing
   then allow the API to start. Dedicated tooling stays outside the API/worker
   production dependencies.
 
-The repository originally had no commits. Its working Step 1 files were recorded
-as baseline commit `d57cee9` (`chore: record working DeskFlow foundation`). Step 2
-is a separate local commit named `feat(database): add schema migration and idempotent seeding`.
-No push was performed.
+Step 1 baseline commit `d57cee9` (`chore: record working DeskFlow foundation`).
 
 ## Executed checks and results
 
@@ -79,11 +75,7 @@ existing PostgreSQL named volume was preserved; `down -v` was never run.
 
 ## Exact commands executed
 
-Project working directory:
-
-```text
-<project>
-```
+Commands ran from the repository root.
 
 Inspection and dependency setup:
 
@@ -97,9 +89,7 @@ npm.cmd view bcryptjs version --fetch-retries=0
 npm.cmd install --save-dev --save-exact bcryptjs@3.0.3 --workspace @deskflow/backend --fetch-retries=0 --no-fund
 ```
 
-The existing extracted nine-page assignment in `../../work/assignment.txt` was
-reread. The main database initially had no relations. Applicable instruction-file
-and existing source/Docker/README inspections preceded edits.
+The main database initially had no relations.
 
 Migration generation and local checks:
 
@@ -251,18 +241,12 @@ received seed credentials. Scratch helpers/logs were kept in workspace `work/`.
   adapter's `cause.originalCode`; the complete suite then passed.
 - Docker hit a transient snapshot export error when rebuilding db-tools. Retrying
   that target succeeded from cache; no volume or global Docker cache was deleted.
-- A tool-runtime timeout interrupted the first startup request. Inspection showed
-  it had not created a migrate container or executed startup; the later verified
-  retry applied the migration and seed successfully.
+- The initial startup timed out before the migration container started. The retry applied the migration and seed.
 
-**No remaining Step 2 blocker.** Fresh-database deployment was executed in the
-isolated tests and via the startup job on the previously empty main database; a
-separate-machine clone was not tested. A normal PostgreSQL restart was tested,
-not a destructive volume reset.
+Fresh deployment was tested on an isolated database and the empty local database.
+The restart test retained the PostgreSQL volume.
 
 Foreign keys enforce referenced users exist; agent eligibility, ownership, allowed
 status transitions and public registration payload validation remain application
 authorization for later stages. The EMPLOYEE default and the explicit requirement
 to omit/reject privileged self-registration roles are documented in the design.
-No authentication endpoint, ticket controller/service or frontend feature page was
-implemented. Work stops after Step 2.

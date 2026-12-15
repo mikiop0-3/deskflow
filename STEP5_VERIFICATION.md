@@ -1,9 +1,6 @@
 # Step 5 verification — connected Next.js frontend
 
-Baseline: `e2a9e82` (Step 4). Work stayed in the existing `outputs/deskflow`
-repository. The assignment, existing Prisma
-schema, Nest controllers/DTOs, live Swagger document, notification workflow and
-Compose configuration were inspected before implementation.
+Step 4 baseline commit `e2a9e82`.
 
 ## Implemented scope
 
@@ -21,7 +18,7 @@ No backend application code, Prisma schema, SQL migration, seed implementation,
 worker behavior, Dockerfile stages, published ports or named volumes were changed.
 The Compose change adds `APP_ORIGIN` to the frontend. Ignore files additionally
 exclude browser artifacts. Existing health-route formatting changed without changing
-its response. No final submission work or optional stretch goals were started.
+its response.
 
 ## Executed checks
 
@@ -179,7 +176,7 @@ docker compose logs --tail=12 worker
 git diff --check
 ```
 
-Final Git checks and the requested local commit:
+Final Git checks and local commit
 
 ```powershell
 git add -- .
@@ -191,8 +188,7 @@ git log -1 --format='%h %s'
 ```
 
 The existing secret-check helper compares staged content against the actual five
-private values in the ignored `.env` without printing those values. No remote push
-is part of this stage.
+private values in the ignored `.env` without printing those values.
 
 ## Failures found and resolved
 
@@ -229,7 +225,7 @@ email persistence were verified here. Mailpit's inbox is not on a named volume a
 is not promised to survive container replacement.
 
 See [frontend documentation](docs/frontend.md) for architecture, security and local
-development instructions. Stop after Step 5.
+development instructions.
 
 ## Changed files
 

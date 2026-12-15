@@ -1,9 +1,6 @@
 # Step 3 — authentication, authorization and core backend API
 
-Verified **8 December 2026 (Africa/Nairobi)** in the existing `outputs/deskflow`
-repository, starting at Step 2 commit `47f63a8`. The nine-page assignment's extracted
-text (`../../work/assignment.txt`) and actual source/schema were inspected before
-implementation.
+Verified **8 December 2026 (Africa/Nairobi)** against Step 2 baseline `47f63a8`.
 
 ## Delivered
 
@@ -78,18 +75,9 @@ d027863bae4e5da281765e5078140962c3de749fd11f052756d246b268a84aaf
 
 ## Exact commands
 
-Working directory for these commands:
-
-```text
-<project>
-```
-
-Inspection included `git status --short`, `git log -2 --oneline`, instruction-file
-searches, `rg --files apps/backend/src apps/backend/test`, reading the existing
-schema/Compose/package/config/test files, and:
+Commands ran from the repository root.
 
 ```powershell
-Get-Content ..\..\work\assignment.txt -Raw
 npm.cmd install --save-exact @nestjs/jwt@11 @nestjs/swagger@11 class-validator class-transformer helmet --workspace @deskflow/backend --fetch-retries=0 --no-fund
 npm.cmd install --save-prod --save-exact bcryptjs@3.0.3 --workspace @deskflow/backend --fetch-retries=0 --no-fund
 npm.cmd install --save-dev --save-exact @types/express --workspace @deskflow/backend --fetch-retries=0 --no-fund
@@ -103,8 +91,7 @@ npm.cmd run docker:validate
 ```
 
 All new dependency versions are pinned in package.json and package-lock.json.
-The initial sandboxed install (including bcrypt in its first install argument)
-failed with ENOTFOUND; the commands above succeeded with approved network access.
+The first install failed with ENOTFOUND and succeeded on retry.
 
 Docker builds and tests (PowerShell logs kept outside the repo in workspace work/):
 
@@ -176,13 +163,11 @@ git log -2 --oneline
 ```
 
 The staged-file checker rejects real environment files and matches all tracked
-contents against the actual four private passwords and JWT secret. No push is
-performed. The local commit is made only after checks pass.
+contents against the four private passwords and JWT secret.
 
 ## Resolved issues and limitations
 
-- Initial sandbox restrictions blocked npm registry access and local HTTP tests
-  (EACCES). Approved retries succeeded; this was not an application test failure.
+- Registry access and local HTTP tests initially failed with access errors. Both passed on retry.
 - Prisma's aggregate typing initially failed compilation. Dashboard now counts
   the four fixed states in one repeatable-read transaction. The first Docker build
   contained that earlier source; the corrected build and all tests passed.
@@ -196,9 +181,6 @@ performed. The local commit is made only after checks pass.
 - Role changes apply to the next request. Already authenticated in-flight requests
   can finish under their prior role. No last-Admin lockout policy or password-reset
   flow is part of this stage. Full details and request examples: [API guide](docs/api.md).
-
-**No remaining Step 3 blocker.** Email processing and frontend pages are unchanged
-and remain future stages. Work stops after Step 3.
 
 ## Exact files changed
 

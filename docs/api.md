@@ -22,10 +22,13 @@ Passwords, hashes and tokens must not be pasted into logs, commits or screenshot
 | GET /tickets/:id/history | Ticket access | Paginated chronological audit entries and actors |
 | POST /tickets/:id/comments | Ticket access | Body; author comes from identity |
 | GET /tickets/:id/comments | Ticket access | Paginated chronological comments and authors |
+| POST /tickets/:id/attachments | Ticket access | Single multipart `file` upload, returns metadata and uploader |
+| GET /tickets/:id/attachments | Ticket access | Paginated screenshots, newest first |
+| GET /tickets/:id/attachments/:attachmentId | Ticket access | Authenticated binary download |
 | GET /dashboard | AGENT/ADMIN | `byStatus` counts (including zeros) and `unassigned` count |
 
 Ticket access means EMPLOYEE owns the ticket, or the caller is AGENT/ADMIN.
-Inaccessible tickets return 404 for detail, comments and history. Employees cannot
+Inaccessible tickets return 404 for detail, comments, history and screenshots. Employees cannot
 edit ticket support fields even on their own tickets. There is no general user
 update, ticket delete or client-supplied identity endpoint.
 
@@ -40,6 +43,41 @@ reopening returns 409. Repeating the current status/assignee succeeds without a
 duplicate history entry. Priority changes are allowed in every status. Comments
 on closed tickets are allowed; the assignment does not prohibit them.
 
+## Screenshots
+
+In Swagger, authorize, open `POST /api/tickets/{id}/attachments`, supply the
+ticket UUID and select one file. A successful request returns 201 and an ID.
+Use that ID and the same ticket ID on the download route. No public link is issued.
+
+The API checks the extension, declared MIME type, file signature and decoded
+image. It accepts PNG and JPEG files up to 5 MiB and 24 megapixels. Missing,
+empty or corrupt images return 400, oversized files 413 and type mismatches 415.
+The API generates the object ID and derives the uploader from the session.
+The private bucket is created on the first upload. Compose uses a pinned
+[Chainguard MinIO image](https://images.chainguard.dev/directory/image/minio/overview)
+on the internal network. The local backend and test
+containers read a dedicated storage credential from a read-only volume. This
+credential controls the local MinIO instance. Use a scoped account and encrypted
+transport if deploying beyond the private development network.
+
+Storage errors return 503. If the database insert fails, the API attempts to
+remove the object. A crash between writes or failed cleanup can leave an
+orphan. MinIO and PostgreSQL do not share an atomic transaction.
+
+## Dashboard cache
+
+Authorization runs on every request, including cache hits. Only Agent and Admin
+roles share these global counts. A miss reads all counts in one repeatable-read
+transaction and caches them for 60 seconds. Ticket creation and PATCH invalidate
+the key after commit. A generation counter prevents an earlier read from
+repopulating the cache after invalidation. Comments and images do not edit the
+ticket row or affect counts.
+
+Cache read or write failures leave the database result available once the guard
+has authenticated the caller. Authentication still fails closed during a Redis
+outage. A crash after commit or a failed invalidation can leave counts stale
+until expiry. The frontend's 30-second refetch interval is independent.
+
 Ticket updates lock the row inside a Prisma transaction, validate the next state
 and Agent assignee, update the ticket, and insert status/assignment history before
 commit. An invalid change or failed history insert rolls everything back. Actor
@@ -49,8 +87,10 @@ to an Agent. See [notification delivery and recovery](notifications.md).
 
 ## Security contract
 
-- bcrypt cost 12 with random salts. Passwords require 16+ characters and at most
-  72 UTF-8 bytes. Emails are trimmed/lowercased before lookup or registration.
+- bcrypt cost 12 with random salts. Registration requires at least 6 characters,
+  including an uppercase letter, a digit and a symbol. Login accepts existing
+  passwords without rechecking composition. Both enforce a 72 UTF-8 byte limit.
+  Emails are trimmed/lowercased before lookup or registration.
   Duplicate registration returns generic 409; login uses the same generic 401 for
   unknown accounts and wrong passwords, with bcrypt work for both cases.
 - JWT uses HS256 only, configured secret of at least 32 bytes, issuer `deskflow`,
